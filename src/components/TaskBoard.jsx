@@ -279,7 +279,7 @@ export default function TaskBoard({ tasks, visibleTasks = tasks, onNewTask, onEd
       <TreeZone status="done" visible={completedTasks.length} total={layout.regions.done.length}>
         <TreeCanopy wake={wake} celebrating={celebrating} completedTasks={completedTasks}
           totalCompleted={layout.regions.done.length} highlighted={target?.status === 'done' && drag.lift?.task.status !== 'done'}
-          lifting={Boolean(dragged) && drag.lift.task.status !== 'done'} draggedId={dragged}
+          draggedId={dragged}
           onPointerDown={drag.pointerDown} onPickUp={drag.pickUp}
           disabled={locked} onEditTask={onEditTask} menuId={menu?.id}
           onActions={openActions} />

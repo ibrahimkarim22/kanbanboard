@@ -12,7 +12,7 @@ const edges = rays.map(([x, y], i) => {
   return { x, y, nextX, nextY, area: x * nextY - y * nextX }
 })
 const notches = rays.filter((_, i) => i % 2 === 1)
-// Useful room for the empty-state hint and a forgiving pointer target.
+// Keep the empty completion target easy to reach.
 const minimumWidth = 150
 
 function widthAt(x, y) {

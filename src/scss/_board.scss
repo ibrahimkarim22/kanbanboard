@@ -1,5 +1,5 @@
 .study {
-  --glass-size: clamp(106px, 11.5vw, 166px);
+  --glass-size: clamp(120px, 11.5vw, 166px);
   --ornament-width: clamp(149px, 15.6vw, 226px);
 }
 .task-board { position: relative; min-width: 0; }
@@ -30,10 +30,6 @@
   // Resolve the responsive dimensions once for silhouette and collision checks,
   // including when a completed name is the first ornament returning to a field.
   &::before { content: ''; position: absolute; visibility: hidden; pointer-events: none; width: var(--ornament-width); height: var(--glass-size); }
-}
-.region-empty, .ornament-rest-title {
-  color: #fff9e8;
-  background-color: #205e4f;
 }
 .tree-ornaments {
   position: absolute; z-index: 1; inset: 0; margin: 0;
@@ -68,29 +64,35 @@
 .region-empty {
   position: absolute; z-index: 2; left: 50%; transform: translateX(-50%);
   width: max-content; max-width: 85%; border-radius: 18px;
+  color: #fff9e8; background-color: #205e4f;
 }
 .region-empty { top: 54px; padding: 4px 11px; margin: 0; font-size: .91rem; }
 .task-ornament {
   position: relative; width: 100%; text-align: center; user-select: none; -webkit-user-select: none;
   scroll-margin-block: 12px;
-  h3 { margin: 0; font: 500 clamp(1.05rem, 1.39vw, 1.25rem)/1.24 var(--body-font); }
+  h3 { margin: 0; font: 700 clamp(.82rem, calc(var(--glass-size) * .107), 1.05rem)/1.1 var(--body-font); }
   button:focus-visible { outline: 3px solid #ffe3aa; outline-offset: 2px; }
   &[data-dragging] { visibility: hidden; }
   &[data-deleting] { opacity: 0; transition: opacity .17s; pointer-events: none; }
 }
 .ornament-open {
-  display: block; width: 100%; padding: 0; border: 0; border-radius: 12px;
-  background: transparent; color: #fff9e7; font: inherit; cursor: grab;
+  position: relative; display: block; width: var(--glass-size); margin-inline: auto; padding: 0; border: 0; border-radius: 12px;
+  background: transparent; font: inherit; cursor: grab;
   touch-action: none; -webkit-touch-callout: none;
 }
 .ornament-glass {
-  display: block; width: var(--glass-size); height: auto; margin-inline: auto; overflow: visible;
+  display: block; width: 100%; height: auto; overflow: visible;
   filter: drop-shadow(2px 6px 3px #132a3259);
 }
-.ornament-caption { display: flex; justify-content: center; margin: 2px auto 0; }
+// The painted ball is centered at (80, 107) in the 160 × 176 drawing.
+// This inset keeps three lines clear of the curved edge, including on phones.
+.ornament-caption {
+  position: absolute; left: 50%; top: 60.8%; width: 60.5%;
+  transform: translate(-50%, -50%); text-align: center;
+}
 .ornament-rest-title {
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  overflow-wrap: anywhere; text-wrap: balance; border-radius: 9px; padding-inline: 7px; box-shadow: 0 2px #205e4f, 0 -2px #205e4f;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  overflow-wrap: anywhere; text-wrap: balance;
 }
 .task-drag-handle, .task-options {
   position: absolute; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
@@ -120,7 +122,7 @@
   .task-ornament:is(:hover, :focus-within) .task-options, .task-options[aria-expanded='true'] { opacity: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .study[data-ambient='on'] .task-ornament[data-celebrating] .ornament-glass { animation: glass-chime .62s ease-out; transform-origin: 50% 3%; }
+  .study[data-ambient='on'] .task-ornament[data-celebrating] .ornament-open { animation: glass-chime .62s ease-out; transform-origin: 50% 3%; }
 }
 @keyframes glass-chime {
   20% { transform: rotate(5deg); }
@@ -164,7 +166,7 @@
 }
 [data-theme='day'] .task-actions-menu .destructive { color: #a52c47; }
 @media (max-width: 935px) {
-  .study { --glass-size: clamp(88px, 20vw, 140px); --ornament-width: clamp(115px, 40vw, 204px); }
+  .study { --glass-size: clamp(120px, 20vw, 140px); --ornament-width: clamp(115px, 40vw, 204px); }
   .ornament-field { height: 1280px; }
 }
 @media (pointer: coarse) {
