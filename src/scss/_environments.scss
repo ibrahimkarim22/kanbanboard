@@ -1,0 +1,117 @@
+.tree-environment {
+  position: absolute;
+  inset: 0;
+  z-index: -10;
+  overflow: clip;
+  pointer-events: none;
+  user-select: none;
+
+  svg { position: absolute; display: block; height: auto; }
+}
+
+.environment-done {
+  --outer-space: #1b2343;
+  --violet-sky: #2d3056;
+  --atmosphere: #414d73;
+  background:
+    radial-gradient(ellipse at 76% 18%, #68507b36, transparent 46%),
+    linear-gradient(var(--outer-space), var(--violet-sky) 67%, var(--atmosphere));
+  &::before {
+    content: ''; position: absolute; inset: 0;
+    background: url('/winter-stars.svg') 33% 7px / 620px 312px repeat;
+    mask-image: linear-gradient(black 77%, transparent);
+  }
+}
+.sky-constellation { width: clamp(92px, 14vw, 218px); left: 33%; top: 14%; opacity: .67; }
+.sky-moon { width: clamp(103px, 12vw, 178px); right: 4%; top: clamp(18px, 9%, 85px); }
+
+.environment-progress {
+  --atmosphere: #414d73;
+  --cloud-sky: #6686a5;
+  --horizon-sky: #aab2bc;
+  --cloud-face: #d2d9e2aa;
+  --city-far: #8997aa;
+  --city-mid: #687b94;
+  --city-near: #495f7b;
+  --city-reflection: #91a2b1;
+  --city-window: #efd29d;
+  background: linear-gradient(var(--atmosphere), var(--cloud-sky) min(45%, 410px), var(--horizon-sky));
+}
+.city-view {
+  position: sticky; top: 0;
+  height: min(100%, calc(100dvh - var(--mast-height)));
+}
+.city-clouds { width: 105%; top: 12%; left: -2%; }
+.tree-environment .city-distance {
+  width: 100%; height: clamp(61px, 8vw, 116px); bottom: -8px;
+  fill: color-mix(in srgb, var(--city-far) 68%, var(--horizon-sky));
+}
+.city-uptown { width: clamp(235px, 31%, 510px); right: -1%; bottom: -1%; }
+.city-midtown { width: clamp(220px, 24%, 400px); left: -1%; bottom: -1%; }
+
+.environment-todo {
+  --wall-top: #764956;
+  --wall: #946555;
+  --firelight: #dfa36a50;
+  --floor: #94664f;
+  --floor-seam: #845a49;
+  --baseboard: #76504a;
+  // The gifts rest at the front of the room. Measure the back wall from
+  // the same floor line at every scroll position, including on phones.
+  --floor-depth: calc(var(--floor-apron) + clamp(70px, 8vw, 118px));
+  background:
+    radial-gradient(ellipse 32% 270px at 15% calc(100% - var(--floor-depth)), var(--firelight), transparent),
+    linear-gradient(var(--wall-top), var(--wall) min(50%, 470px), #a67b62);
+  &::before {
+    content: ''; position: absolute; inset: 12px 0 0;
+    border-top: 3px solid #dda78545;
+    background: repeating-linear-gradient(90deg, transparent 0 48px, #ffd09c0b 49px 57px, transparent 58px 100px);
+  }
+}
+.room-view { position: absolute; inset: 0; }
+.room-floor {
+  position: absolute; inset: auto 0 0; height: var(--floor-depth);
+  border-top: 10px solid var(--baseboard);
+  box-shadow: 0 -3px #e1ae8255, 0 -6px #815447;
+  background:
+    radial-gradient(ellipse 30% 74% at 16% 4%, #ffc4832b, transparent),
+    repeating-linear-gradient(178deg, transparent 0 36px, var(--floor-seam) 37px 39px),
+    repeating-linear-gradient(102deg, transparent 0 270px, #744e432e 271px 273px, transparent 274px 540px),
+    var(--floor);
+}
+.room-hearth { width: clamp(218px, 27%, 420px); left: 2.8%; bottom: calc(var(--floor-depth) - clamp(18px, 3vw, 45px)); }
+.room-window { width: clamp(72px, 10%, 150px); right: 4%; bottom: calc(var(--floor-depth) + clamp(165px, 24vw, 360px)); opacity: .88; }
+
+[data-theme='day'] {
+  .environment-done { --outer-space: #262c52; --violet-sky: #3c4167; --atmosphere: #506184; }
+  .environment-progress {
+    --atmosphere: #506184; --cloud-sky: #80a6c1; --horizon-sky: #c5c7c4;
+    --cloud-face: #e7e8eacd; --city-far: #a0aeb8; --city-mid: #8395a7; --city-near: #5c758c;
+  }
+  .environment-todo {
+    --wall-top: #815864; --wall: #ae806a; --firelight: #ffd29961;
+    --floor: #a57a5e; --floor-seam: #986b55; --baseboard: #835b50;
+  }
+}
+
+@media (max-width: 760px) {
+  .environment-done::before { background-size: 490px auto; }
+  .sky-constellation { width: 100px; left: -19px; top: 50%; opacity: .5; }
+  .sky-moon { width: clamp(70px, 19vw, 105px); right: 3%; top: 7px; }
+  .environment-progress {
+    background:
+      radial-gradient(ellipse 64% 180px at 100% 68px, #cdd9e078, transparent),
+      linear-gradient(var(--atmosphere), var(--cloud-sky) min(45%, 410px), var(--horizon-sky));
+  }
+  .city-clouds { width: 130%; top: 35px; left: -18%; }
+  // Bring the tower into the clear sky at the first bough, with its lower
+  // stories lost in haze. The neighborhood below stays at the horizon.
+  .city-midtown {
+    width: clamp(115px, 38%, 195px); bottom: auto; left: auto; right: -2px; top: 1px;
+    mask-image: linear-gradient(black 49%, #000b 67%, transparent 97%);
+  }
+  .city-uptown { width: clamp(130px, 45%, 215px); left: -12px; right: auto; }
+  .room-hearth { width: clamp(112px, 32%, 218px); left: 1.2%; }
+  .tree-environment .room-window { display: none; }
+  .room-floor { border-top-width: 6px; }
+}
