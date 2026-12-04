@@ -44,11 +44,38 @@ async function center(locator) {
 }
 
 function paint(locator) {
-  return locator.evaluate(el => ({
-    colors: Array.from(el.querySelectorAll('radialGradient stop'), stop => stop.getAttribute('stop-color')),
-    silhouette: el.querySelector('clipPath path').getAttribute('d'),
-    motif: el.querySelector('g[clip-path] > g').innerHTML,
+  return locator.locator('.ornament-ball').evaluate(ball => ({
+    color: getComputedStyle(ball).fill,
+    edge: getComputedStyle(ball).stroke,
+    silhouette: ball.getAttribute('d'),
   }))
+}
+
+async function checkInscription(ornament, title) {
+  const lettering = ornament.locator('.ornament-rest-title')
+  assert.equal(await lettering.textContent(), title)
+  const result = await lettering.evaluate(label => {
+    const ball = label.closest('.ornament-open').querySelector('.ornament-ball')
+    const bounds = label.getBoundingClientRect()
+    const inverse = ball.getScreenCTM().inverse()
+    const inside = [bounds.left, bounds.right].every(x => [bounds.top, bounds.bottom].every(y =>
+      ball.isPointInFill(new DOMPoint(x, y).matrixTransform(inverse))))
+    function luminance(color) {
+      const channels = color.match(/[\d.]+/g).slice(0, 3).map(value => {
+        const channel = Number(value) / 255
+        return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4
+      })
+      return channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722
+    }
+    const ink = luminance(getComputedStyle(label).color)
+    const fill = luminance(getComputedStyle(ball).fill)
+    return {
+      inside: bounds.width > 0 && bounds.height > 0 && inside,
+      contrast: (Math.max(ink, fill) + .05) / (Math.min(ink, fill) + .05),
+    }
+  })
+  assert(result.inside, 'Visible lettering should fit inside the painted ball: ' + title)
+  assert(result.contrast >= 4.5, 'Small lettering needs sufficient contrast on its ball: ' + title)
 }
 
 async function checkPaintedLandmark(page, selector) {
@@ -111,6 +138,20 @@ async function checkGeography(page, touch) {
       status + ' label must be on the left, inside the zone')
   }
   assert.equal(colors.size, 3, 'Each stage label needs its own color')
+  const crownJoin = await page.evaluate(() => {
+    const crown = document.querySelector('.star-foliage .tree-branch-face')
+    const lower = [...document.querySelectorAll('#region-progress .tree-branch-face')].at(-1)
+    const sheet = lower.closest('svg').getBoundingClientRect()
+    const neck = lower.getPointAtLength(0).matrixTransform(lower.getScreenCTM())
+    const center = sheet.x + sheet.width / 2
+    const halfNeck = Math.abs(neck.x - center)
+    const toCrown = crown.getScreenCTM().inverse()
+    for (let x = center - halfNeck; x <= center + halfNeck; x++) {
+      if (!crown.isPointInFill(new DOMPoint(x, neck.y).matrixTransform(toCrown))) return 'The flat neck is exposed'
+    }
+    return crown.getBoundingClientRect().width < lower.getBoundingClientRect().width ? null : 'The crown flares wider than the tier below'
+  })
+  assert.equal(crownJoin, null)
   assert.equal(await page.locator('.tree-region-heading').count(), 0, 'Remove the old tree divider pills')
   for (const selector of landmarks) await checkPaintedLandmark(page, selector)
   for (const status of ['todo', 'progress', 'done']) {
@@ -118,6 +159,46 @@ async function checkGeography(page, touch) {
     assert.equal(await jump.getAttribute('aria-controls'), 'region-' + status)
     await jump.click()
     await page.waitForFunction(status => document.querySelector('[data-tree-jump="' + status + '"]').getAttribute('aria-current') === 'location', status)
+  }
+}
+
+async function checkGarlandEdges(page) {
+  const boughs = page.locator('.tree-branch-face')
+  assert(await boughs.count() > 0, 'Expected visible boughs')
+  const issues = await boughs.evaluateAll(faces => {
+    for (const face of faces) {
+      const garland = face.closest('.tree-tier').querySelector('.tree-garland')
+      const cords = garland?.querySelectorAll('.tree-face-cord')
+      if (cords?.length !== 1) return 'Expected one light string per bough'
+      const wire = cords[0].querySelector('.tree-light-wire')
+      if (!wire?.getTotalLength()) return 'Missing light wire on a bough'
+      if (getComputedStyle(wire.parentElement).clipPath === 'none') return 'Light wire must be clipped to the painted branch'
+      const screenToFace = face.getScreenCTM().inverse()
+      const toScreen = wire.getScreenCTM()
+      const toFace = screenToFace.multiply(toScreen)
+      const length = wire.getTotalLength()
+      for (const distance of [0, length]) {
+        const end = wire.getPointAtLength(distance).matrixTransform(toScreen)
+        // A one-pixel ring around either end must straddle the actual paint edge.
+        const ring = Array.from({ length: 12 }, (_, i) => {
+          const angle = i * Math.PI / 6
+          const sample = new DOMPoint(end.x + Math.cos(angle), end.y + Math.sin(angle))
+          return face.isPointInFill(sample.matrixTransform(screenToFace))
+        })
+        if (!ring.includes(true) || !ring.includes(false)) return 'The light wire must reach both branch edges'
+      }
+      for (let distance = 1; distance < length - 1; distance += 3) {
+        const point = wire.getPointAtLength(distance).matrixTransform(toFace)
+        if (!face.isPointInFill(point)) return 'Strand crossed the branch edge in ' + wire.closest('[data-zone]').dataset.zone
+      }
+    }
+    return null
+  })
+  assert.equal(issues, null)
+  for (const lamp of await page.locator('.tree-bauble').all()) {
+    await center(lamp)
+    await lamp.click()
+    assert.equal(await lamp.getAttribute('aria-pressed'), 'true', 'The painted bulb must receive the click')
   }
 }
 
@@ -233,8 +314,19 @@ async function checkRoomFloor(page, input, touch) {
           return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height * .7))
         })
     }), 'The trunk, hearth and parcels should share the visible floor above the footer')
+    const clusters = page.locator('.tree-gifts .gift-cluster')
+    const newTask = page.getByRole('dialog', { name: 'New task' })
+    assert.equal(await clusters.count(), 2, 'Decorative gifts should flank the Add task gift')
+    assert.equal(await page.locator('.tree-gifts').getByRole('button').count(), 1)
+    for (const cluster of await clusters.all()) {
+      const parcels = cluster.locator('.wrapped-gift')
+      assert(await parcels.count() >= 3, 'Each side should contain a pile of gifts')
+      assert(await parcels.evaluateAll(nodes => nodes.every(node => !node.closest('button, [role="button"]'))))
+      await input.click(await point(parcels.last(), .7))
+      assert.equal(await newTask.isVisible(), false, 'A decorative gift must not open the editor')
+    }
     await input.click(await point(gifts))
-    await page.getByRole('dialog', { name: 'New task' }).waitFor()
+    await newTask.waitFor()
     await page.keyboard.press('Escape')
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
   }
@@ -262,6 +354,7 @@ async function checkInlay(done, expected) {
       const range = document.createRange()
       range.selectNodeContents(label)
       const buttonBox = label.parentElement.getBoundingClientRect()
+      if (buttonBox.width < 43.9) violations.push(id + ' has a narrow pickup area')
       entries.push({ id, title: label.textContent, x: buttonBox.x - faceBox.x, y: buttonBox.y - faceBox.y })
       for (let node = label; node && node !== region; node = node.parentElement) {
         const style = getComputedStyle(node)
@@ -284,8 +377,10 @@ async function checkInlay(done, expected) {
         if (r.width < 1 || r.height < 1 || r.left < -1 || r.right > window.innerWidth + 1) {
           violations.push(id + ' is not fully visible using vertical scrolling')
         }
-        if (occupied.some(previous => previous.id !== id && r.left < previous.right && r.right > previous.left
-          && r.top < previous.bottom && r.bottom > previous.top)) violations.push(id + ' overlaps another title')
+        if (occupied.some(previous => previous.id !== id && r.top < previous.bottom && r.bottom > previous.top
+          && Math.max(r.left - previous.right, previous.left - r.right) < 24)) {
+          violations.push(id + ' reads into a neighboring title on the same line')
+        }
         occupied.push({ id, ...r.toJSON() })
         for (const x of [r.left + .25, (r.left + r.right) / 2, r.right - .25]) {
           for (const y of [r.top + .25, r.bottom - .25]) {
@@ -313,7 +408,7 @@ function treeGeometry(page) {
     const round = n => Math.round(n * 10) / 10
     const fields = [...document.querySelectorAll('.ornament-field')]
     const foliage = document.querySelector('.star-foliage').getBoundingClientRect()
-    const trunk = document.querySelector('.tree-foot').getBoundingClientRect()
+    const trunk = document.querySelector('.tree-foot .fir-outline').getBoundingClientRect()
     return {
       crownFoliage: [round(foliage.width), round(foliage.height)],
       trunk: [round(trunk.width), round(trunk.height)],
@@ -338,10 +433,13 @@ async function verifyPins(page) {
   }
 }
 
-async function checkActiveCounts(page, geometry) {
+async function checkActiveCounts(page, geometry, input) {
   const active = board.tasks.find(t => t.status === 'todo')
-  for (const [status, count] of [['todo', 0], ['todo', 12], ['progress', 50]]) {
-    const tasks = Array.from({ length: count }, (_, i) => ({ ...active, status, id: 'active-' + i, title: 'Task ' + i }))
+  const longTitle = 'Choose the wrapping paper for the winter market and order ' + 'peppermint'.repeat(16)
+  for (const [status, count] of [['todo', 0], ['todo', 1], ['todo', 12], ['progress', 50]]) {
+    const tasks = Array.from({ length: count }, (_, i) => ({
+      ...active, status, id: 'active-' + i, title: i === 0 ? longTitle : 'Task ' + i,
+    }))
     const fixture = encodeAccount({ ...board, tasks })
     await page.evaluate(({ key, fixture }) => localStorage.setItem(key, JSON.stringify(fixture)), { key: guestKey, fixture })
     await page.reload()
@@ -350,6 +448,33 @@ async function checkActiveCounts(page, geometry) {
     assert.equal(await page.locator('.tree-region [data-card-id]').count(), count)
     await verifyPins(page)
     assert.deepEqual(await treeGeometry(page), geometry, 'Task count and distribution must not resize or rearrange the tree')
+    if (count === 1) {
+      const ornament = page.locator('.hanging-task')
+      const label = ornament.locator('.ornament-rest-title')
+      await center(label)
+      await checkInscription(ornament, longTitle)
+      assert.equal(await ornament.getByRole('button', { name: 'Edit ' + longTitle, exact: true }).count(), 1)
+      await input.click(await point(label))
+      const dialog = page.getByRole('dialog')
+      await dialog.waitFor()
+      assert.equal(await dialog.getByLabel('Task title').inputValue(), longTitle)
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'hidden' })
+    }
+    if (count === 12) {
+      const colors = new Set()
+      for (const task of tasks) {
+        const ornament = page.locator('[data-card-id="' + task.id + '"]')
+        await checkInscription(ornament, task.title)
+        const { color } = await paint(ornament)
+        colors.add(color)
+      }
+      const channels = [...colors].map(color => color.match(/\d+/g).map(Number))
+      assert.equal(colors.size, 3, 'The tree should use exactly three ball colors')
+      assert(channels.some(([r, g, b]) => r > g && r > b && r - g > 60), 'Missing red glass')
+      assert(channels.some(([r, g, b]) => b > r && b > g && b - r > 60), 'Missing blue glass')
+      assert(channels.some(rgb => Math.min(...rgb) > 220), 'Missing white glass')
+    }
     if (count === 50) {
       const covered = await page.locator('.tree-region [data-card-id]').evaluateAll(cards => cards.filter(card => {
         const button = card.querySelector('.ornament-open')
@@ -370,6 +495,32 @@ async function checkActiveCounts(page, geometry) {
   }
 }
 
+async function checkStarTip(page, input, touch) {
+  const star = page.locator('[data-tree-star]')
+  const tip = page.locator('#region-done .star-tip')
+  const dismiss = tip.getByRole('button', { name: 'Dismiss star tip', exact: true })
+  await dismiss.waitFor()
+  assert.equal(await tip.evaluate(note => note.closest('.star-plane') === null), true,
+    'The tip should sit outside the star containing completed names')
+  await center(star)
+  assert(await star.evaluate(button => {
+    const box = button.getBoundingClientRect()
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height * .15)
+    return button.contains(hit)
+  }), 'The gold tip must remain reachable while the directions are open')
+  if (touch) {
+    await dismiss.scrollIntoViewIfNeeded()
+    await input.click(await point(dismiss))
+  } else {
+    await dismiss.focus()
+    await page.keyboard.press('Enter')
+  }
+  await tip.waitFor({ state: 'hidden' })
+  await page.reload()
+  await star.waitFor({ state: 'attached' })
+  assert.equal(await tip.isVisible(), false, 'The dismissed tip should stay closed after refresh')
+}
+
 async function checkCollectionSizes(page, geometry) {
   const done = page.locator('#region-done')
   const template = board.tasks.find(item => item.status === 'done')
@@ -378,13 +529,15 @@ async function checkCollectionSizes(page, geometry) {
     const fixture = encodeAccount({ ...board, tasks: [...board.tasks.filter(item => item.status !== 'done'), ...finished] })
     await page.evaluate(({ key, fixture }) => localStorage.setItem(key, JSON.stringify(fixture)), { key: guestKey, fixture })
     await page.reload()
-    await done.locator(finished.length ? '.completed-task-open' : '.star-empty').first().waitFor({ state: 'attached' })
+    await done.locator(finished.length ? '.completed-task-open' : '[data-star-face]').first().waitFor({ state: 'attached' })
     const layout = await checkInlay(done, finished)
     assert.deepEqual(await treeGeometry(page), geometry, 'Sizing the star must not stretch the tree or change its branches')
     return { layout, finished }
   }
 
   const { layout: empty } = await show([])
+  assert.equal(await done.locator('.star-tip').isVisible(), false, 'Emptying the star must not reopen a dismissed tip')
+  assert.equal(await done.locator('.star-inscription p:not(.sr-only)').count(), 0, 'An empty star should be free of visible directions')
   const { layout: one } = await show(['Tea'])
   const { layout: twoShort } = await show(['Tea', 'Wrap gifts'])
   const { layout: twoWrapped } = await show([
@@ -550,10 +703,12 @@ async function check(browser, url, touch) {
     const overlay = page.locator('[data-drag-overlay]')
     const input = await pointer(page, touch)
     await source.waitFor()
+    await checkStarTip(page, input, touch)
     const originalStar = await checkInlay(done)
     await checkTreeTravel(page, touch)
     await checkRoomFloor(page, input, touch)
     await checkGeography(page, touch)
+    await checkGarlandEdges(page)
     await verifyPins(page)
     const geometry = await treeGeometry(page)
     assert.equal(geometry.branches.length, 2, 'A single permanent field per active region')
@@ -563,18 +718,19 @@ async function check(browser, url, touch) {
     assert.equal(await page.locator('[data-tree-page], .region-pager').count(), 0)
     assert.equal(await rain.count(), 0)
 
-    async function start(surface) {
+    async function start(surface, fraction = .5) {
       await source.locator('.task-ornament').evaluate(el =>
         Promise.allSettled(el.getAnimations().map(animation => animation.finished)))
       await center(surface)
-      const start = await point(surface, .62)
-      assert(await surface.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), start),
-        'The pickup point must hit the actual ornament surface')
+      const start = await point(surface, fraction)
+      assert(await surface.evaluate((element, p) => element.contains(document.elementFromPoint(p.x, p.y)), start),
+        'The pickup point must hit the intended lettering or exposed glass')
       await input.down(start)
       await input.move({ x: start.x + 18, y: start.y + 2 })
       await overlay.waitFor()
       assert.equal(await overlay.count(), 1)
-      assert.equal(await overlay.locator('.ornament-rest-title').innerText(), task.title)
+      assert.deepEqual(await paint(overlay.locator('.ornament-glass')), originalPaint)
+      await checkInscription(overlay, task.title)
       assert.equal(await source.locator('.task-ornament').isVisible(), false)
       const marker = source.locator('xpath=ancestor::li[1]').locator('.hook-marker')
       assert(await marker.evaluate(el => getComputedStyle(el).visibility === 'hidden'),
@@ -584,6 +740,12 @@ async function check(browser, url, touch) {
 
     const glass = source.locator('.ornament-glass')
     const originalPaint = await paint(glass)
+    const glasses = await page.locator('.hanging-task .ornament-glass').all()
+    const appearances = await Promise.all(glasses.map(paint))
+    assert(appearances.every(ball => ball.silhouette === originalPaint.silhouette && /^rgb\(/.test(ball.color)),
+      'Every task should have the same round silhouette and a solid fill')
+    assert(new Set(appearances.map(ball => ball.color)).size > 1, 'The board should retain its different ornament colors')
+    await checkInscription(source, task.title)
     await center(glass)
     await input.click(await point(glass, .62))
     const dialog = page.getByRole('dialog')
@@ -593,7 +755,7 @@ async function check(browser, url, touch) {
     await dialog.waitFor({ state: 'hidden' })
 
     // Hover alone, leaving the star, and an invalid release must never save a completion.
-    await start(glass)
+    await start(glass.locator('.ornament-ball'), .88)
     await center(star)
     await input.move(await point(star))
     await star.locator(':scope[data-hover="true"]').waitFor()
@@ -730,7 +892,7 @@ async function check(browser, url, touch) {
     await checkUpperBranch(page, input, reopened)
     assert.equal(await collected.count(), 0)
     await checkCollectionSizes(page, geometry)
-    await checkActiveCounts(page, geometry)
+    await checkActiveCounts(page, geometry, input)
     assert.deepEqual(errors, [])
     console.log('Passed ' + (touch ? 'touch / reduced motion' : 'mouse / normal motion') +
       ' fixed tree, continuous two-way edge scrolling, free drops, placed pins, cancellation, 1–50 full titles and persistence')

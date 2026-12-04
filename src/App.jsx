@@ -7,6 +7,7 @@ import Icon from './components/Icon.jsx'
 import StudyHeader from './components/StudyHeader.jsx'
 import TaskBoard from './components/TaskBoard.jsx'
 import TaskEditor from './components/TaskEditor.jsx'
+import useBulbFade from './components/useBulbFade.js'
 import useTreeTravel from './components/useTreeTravel.js'
 import './scss/app.scss'
 
@@ -20,6 +21,7 @@ function BoardWorkspace({ workspace, ambient, setAmbient, wake }) {
   const [priority, setPriority] = useState('all')
   const [editor, setEditor] = useState(null)
   const scene = useRef(null)
+  useBulbFade(scene, ambient && (ready || tasks.length > 0))
   const travelTo = useTreeTravel(scene, ready || tasks.length > 0, ambient)
   const complete = tasks.filter(task => task.status === 'done').length
   const visibleTasks = useMemo(() => filterTasks(tasks, search, priority), [tasks, search, priority])
