@@ -1,243 +1,86 @@
-import './scss/app.scss';
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useWorkspace } from './data/useWorkspace.js'
+import { filterTasks } from './boardFilters.js'
+import AccountDialog from './components/AccountDialog.jsx'
+import TreeGuide from './components/TreeGuide.jsx'
+import Icon from './components/Icon.jsx'
+import StudyHeader from './components/StudyHeader.jsx'
+import TaskBoard from './components/TaskBoard.jsx'
+import TaskEditor from './components/TaskEditor.jsx'
+import useTreeTravel from './components/useTreeTravel.js'
+import './scss/app.scss'
 
-import { auth, db } from './firebase';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
-
-import Signup from './components/Signup';
-import Login from './components/Login';
-
-import TaskInput from './components/TaskInput';
-import DroppableArea from './components/DroppableArea';
-
-
-function App() {
-  const [user, setUser] = useState(null);
-  const [username, setUsername] = useState('');
-  const [tasks, setTasks] = useState([]);
-  const [inProgressTasks, setInProgressTasks] = useState([]);
-  const [completedTasks, setCompletedTasks] = useState([]);
-  const [isLight, setIsLight] = useState(false);
-
-  useEffect(() => {
-    document.body.style.backgroundColor = "rgb(0, 238, 255)";
-  }, [!user])
-
-  useEffect(() => {
-    if (user) {
-      const fetchData = async () => {
-        const docRef = doc(db, 'users', user.uid);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          const data = docSnap.data();
-          setUsername(data.username || '');
-          setTasks(data.tasks || []);
-          setInProgressTasks(data.inProgressTasks || []);
-          setCompletedTasks(data.completedTasks || []);
-          setIsLight(data.isLight || false);
-        }
-      };
-      fetchData();
-    }
-  }, [user])
-
-  const saveUserData = async () => {
-    if (user) {
-      await setDoc(doc(db, 'users', user.uid), {
-        username,
-        tasks,
-        inProgressTasks,
-        completedTasks,
-        isLight
-      });
-    }
-  };
-
-  useEffect(() => {
-    if (user) saveUserData();
-
-  }, [tasks, inProgressTasks, completedTasks, isLight, username])
-
-  const handleLogin = (user, newUsername = null) => {
-    setUser(user);
-    if (newUsername) setUsername(newUsername);
-  }
-
-  const handleLogout = async () => {
-    try {
-      await auth.signOut();
-      setUser(null);
-      setUsername('');
-      setTasks([]);
-      setInProgressTasks([]);
-      setCompletedTasks([]);
-      setIsLight(false);
-
-      document.body.style.backgroundColor = 'white';
-      console.log('user logged out')
-    } catch (error) {
-      console.error('logout error', error.message);
-    }
-  }
-
-  const addToTasks = (task) => {
-    if (tasks.includes(task) || task.trim() === "") return;
-    setTasks((prevTasks) => [...prevTasks, task]);
-  };
-
-  const moveTask = (task, updateList) => {
-    setTasks((prev) => prev.filter((t) => t !== task));
-    setInProgressTasks((prev) => prev.filter((t) => t !== task));
-    setCompletedTasks((prev) => prev.filter((t) => t !== task));
-
-    updateList((prev) => [...prev, task]);
-  };
-
-  const moveToList = (task, targetList) => {
-    if (targetList === 'To Do') {
-      moveTask(task, setTasks);
-    } else if (targetList === 'In Progress') {
-      moveTask(task, setInProgressTasks);
-    } else if (targetList === 'Completed') {
-      moveTask(task, setCompletedTasks);
-    }
-  };
-
-  const deleteTask = (task) => {
-    setTasks((prev) => prev.filter((t) => t !== task));
-    setInProgressTasks((prev) => prev.filter((t) => t !== task));
-    setCompletedTasks((prev) => prev.filter((t) => t !== task));
-  }
-
-  const toggleTheme = () => {
-    if (isLight) {
-      document.body.style.backgroundColor = "rgb(0, 238, 255)";
-    } else {
-      document.body.style.backgroundColor = "rgb(121, 121, 121)";
-    }
-    setIsLight(!isLight);
-  };
-
-  return !user ? (
-    <>
-      <div className='authentication-container'>
-        <p className='kanban-name'>Tuh-Doo</p>
-
-
-        <Signup onLogin={handleLogin} />
-        <div className='animation-container'>
-          <i className='fa-solid fa-face-laugh-beam face'></i>
-        </div>
-        <Login onLogin={handleLogin} />
-      </div>
-
-      <div className='droppable-areas-container'>
-        <TaskInput
-          addToTasks={addToTasks}
-          setIsLight={toggleTheme}
-          isLight={isLight}
-        />
-        <div className='todo-droppable-area'>
-          <DroppableArea
-            title='To Do'
-            tasks={tasks}
-            updateList={setTasks}
-            moveTask={moveTask}
-            deleteTask={deleteTask}
-            isLight={isLight}
-            moveToList={moveToList}
-          />
-        </div>
-        <div className='inprogress-droppable-area'>
-          <DroppableArea
-            title='In Progress'
-            tasks={inProgressTasks}
-            updateList={setInProgressTasks}
-            moveTask={moveTask}
-            deleteTask={deleteTask}
-            isLight={isLight}
-            moveToList={moveToList}
-          />
-        </div>
-        <div className='completed-droppable-area'>
-          <DroppableArea
-            title='Completed'
-            tasks={completedTasks}
-            updateList={setCompletedTasks}
-            moveTask={moveTask}
-            deleteTask={deleteTask}
-            isLight={isLight}
-            moveToList={moveToList}
-          />
-        </div>
-      </div>
-      <footer className='footer'>
-          <p className='footer-text'>&#169; 2025 Ibrahim Karim</p>
-        <a href='https://ibrahimkarim-34158.web.app/' target='_blank' className='footer-text'>Portfolio</a>
-        <a href='https://www.linkedin.com/in/ibrahim-karim-abaa952a7/' target='_blank' className='footer-text'>Linkedin</a>
-      </footer>
-    </>
-  ) : (
-    <>
-      <div className='authentication-container'>
-        <p className='kanban-name'>KANBAN BOARD</p>
-        <div className='animation-container'>
-          <i className='fa-solid fa-face-laugh-beam face'></i>
-        </div>
-        <div className='username-area'>
-          <button onClick={handleLogout} className='logout-button'>Logout</button>
-          <p className='username-name'>{username}</p>
-        </div>
-      </div>
-      <div className='droppable-areas-container'>
-        <TaskInput
-          addToTasks={addToTasks}
-          setIsLight={toggleTheme}
-          isLight={isLight}
-        />
-        <div className='todo-droppable-area'>
-          <DroppableArea
-            title='To Do'
-            tasks={tasks}
-            updateList={setTasks}
-            moveTask={moveTask}
-            deleteTask={deleteTask}
-            isLight={isLight}
-            moveToList={moveToList}
-          />
-        </div>
-        <div className='inprogress-droppable-area'>
-          <DroppableArea
-            title='In Progress'
-            tasks={inProgressTasks}
-            updateList={setInProgressTasks}
-            moveTask={moveTask}
-            deleteTask={deleteTask}
-            isLight={isLight}
-            moveToList={moveToList}
-          />
-        </div>
-        <div className='completed-droppable-area'>
-          <DroppableArea
-            title='Completed'
-            tasks={completedTasks}
-            updateList={setCompletedTasks}
-            moveTask={moveTask}
-            deleteTask={deleteTask}
-            isLight={isLight}
-            moveToList={moveToList}
-          />
-        </div>
-      </div>
-      <footer className='footer'>
-
-
-        <p className='footer-text'>&#169; 2025 Ibrahim Karim</p>
-        <a href='https://ibrahimkarim-34158.web.app/' target='_blank' className='footer-text'>Portfolio</a>
-        <a href='https://www.linkedin.com/in/ibrahim-karim-abaa952a7/' target='_blank' className='footer-text'>Linkedin</a>
-      </footer>
-    </>
-  )
+function readAmbience() {
+  try { return window.localStorage.getItem('tuh-doo:ambience') !== 'off' } catch { return true }
 }
 
-export default App;
+function BoardWorkspace({ workspace, ambient, setAmbient, wake }) {
+  const { tasks, ready, saving, user, error, pending } = workspace
+  const [search, setSearch] = useState('')
+  const [priority, setPriority] = useState('all')
+  const [editor, setEditor] = useState(null)
+  const scene = useRef(null)
+  const travelTo = useTreeTravel(scene, ready || tasks.length > 0, ambient)
+  const complete = tasks.filter(task => task.status === 'done').length
+  const visibleTasks = useMemo(() => filterTasks(tasks, search, priority), [tasks, search, priority])
+  const locked = !ready || saving || pending
+  const newTask = status => setEditor({ status })
+
+  return <>
+    <main ref={scene} className="workspace scene-scroll" id="workspace" aria-label="Task tree" tabIndex={-1}>
+      <h1 className="sr-only" id="board-title" tabIndex={-1}>Your task tree</h1>
+      <TreeGuide {...{ scene, tasks, visibleTasks, ready, travelTo, search, priority }}
+        onFilter={(query, level) => { setSearch(query); setPriority(level) }} />
+      <section className="tree-work-area" aria-labelledby="board-title">
+        {error && <div className="save-alert" role="alert">
+          <span>{error}</span>
+          {workspace.canRetry && <button disabled={saving} onClick={workspace.retry}>Retry</button>}
+          {pending && !saving && <button onClick={workspace.discardPending}>Discard unsaved change</button>}
+        </div>}
+        {ready || tasks.length > 0
+          ? <TaskBoard tasks={tasks} visibleTasks={visibleTasks} recovery={workspace} onNewTask={newTask} wake={wake}
+              onEditTask={task => setEditor({ task })} onMoveTask={workspace.moveTask}
+              onDeleteTask={workspace.deleteTask} disabled={locked} />
+          : <div className="board-loading" role="status"><p>{error ? 'Your workspace is waiting for a successful load.' : 'Opening your tree…'}</p></div>}
+      </section>
+      <footer className="workspace-footer">
+        <div className="saved-state">
+          <span>{complete} of {tasks.length} complete</span>
+          <span aria-live="polite">{saving ? 'Saving…' : pending ? 'Unsaved change' : !ready ? 'Waiting to load' : user ? 'Synced to your account' : 'Saved on this device'}</span>
+        </div>
+        <button type="button" className="ambient-switch" role="switch" aria-checked={ambient} onClick={() => setAmbient(!ambient)}>
+          <Icon name="sparkle" size={15} />Ambient effects<span className="toggle-track" aria-hidden="true"><i /></span>
+        </button>
+      </footer>
+    </main>
+    {editor && <TaskEditor recovery={workspace} currentTask={editor.task ? tasks.find(task => task.id === editor.task.id) : null} task={editor.task} status={editor.status} onClose={() => setEditor(null)}
+      onSave={fields => editor.task ? workspace.editTask(editor.task.id, fields) : workspace.createTask(fields)} />}
+  </>
+}
+
+export default function App() {
+  const workspace = useWorkspace()
+  const [accountOpen, setAccountOpen] = useState(false)
+  const [ambient, updateAmbient] = useState(readAmbience)
+  const [wake, setWake] = useState(0)
+  const { theme, ready, saving, pending, user, username } = workspace
+
+  useEffect(() => {
+    document.documentElement.style.colorScheme = theme === 'day' ? 'light' : 'dark'
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'day' ? '#d0eef7' : '#182a4b')
+  }, [theme])
+
+  function setAmbient(value) {
+    updateAmbient(value)
+    try { window.localStorage.setItem('tuh-doo:ambience', value ? 'on' : 'off') } catch { /* Preference still applies for this visit. */ }
+  }
+
+  return <div className="study" data-theme={theme} data-ambient={ambient ? 'on' : 'off'}>
+    <a className="skip-link" href="#board-title">Skip to task tree</a>
+    <StudyHeader {...{ theme, user, username }} disabled={!ready || saving || pending}
+      onTheme={value => { if (value !== theme) workspace.setTheme(value).catch(() => {}) }}
+      onAccount={() => setAccountOpen(true)} onWake={() => setWake(n => n + 1)} />
+    <BoardWorkspace key={user?.uid ?? 'guest'} workspace={workspace} ambient={ambient} setAmbient={setAmbient} wake={wake} />
+    {accountOpen && <AccountDialog workspace={workspace} onClose={() => setAccountOpen(false)} />}
+  </div>
+}

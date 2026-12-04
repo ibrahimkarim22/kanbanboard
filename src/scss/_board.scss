@@ -1,0 +1,181 @@
+.study {
+  --glass-size: clamp(106px, 11.5vw, 166px);
+  --ornament-width: clamp(149px, 15.6vw, 226px);
+}
+.task-board { position: relative; min-width: 0; }
+.tree-stage {
+  position: relative; isolation: isolate;
+  // The scroll area's right gutter is outside the tree's coordinate system.
+  // Keep the painted landscape full bleed and the trunk on the viewport axis.
+  width: 100vw;
+  --zone-marker-height: 112px;
+  --bough-width: min(76%, 1480px);
+}
+.tree-zone {
+  position: relative;
+  &:focus-visible { outline: none; .zone-label h2 { outline: 3px solid var(--focus); outline-offset: 4px; } }
+}
+.zone-tree { position: relative; }
+.tree-region > .zone-tree { width: var(--bough-width); margin-inline: auto; }
+.tree-zone[data-zone='todo'] {
+  --floor-apron: clamp(50px, 6vw, 84px);
+  padding-bottom: var(--floor-apron);
+}
+.tree-region {
+  position: relative; text-align: center;
+  scroll-margin-block: var(--tree-scroll-inset);
+}
+.ornament-field {
+  position: relative; height: 1120px;
+  // Resolve the responsive dimensions once for silhouette and collision checks,
+  // including when a completed name is the first ornament returning to a field.
+  &::before { content: ''; position: absolute; visibility: hidden; pointer-events: none; width: var(--ornament-width); height: var(--glass-size); }
+}
+.region-empty, .ornament-rest-title {
+  color: #fff9e8;
+  background-color: #205e4f;
+}
+.tree-ornaments {
+  position: absolute; z-index: 1; inset: 0; margin: 0;
+  padding: 0; list-style: none; pointer-events: none;
+}
+.hanging-task {
+  position: absolute;
+  transform: translate(calc(-50% - var(--glass-size) * .056), -1px);
+  width: var(--ornament-width); pointer-events: none;
+  .task-slot { position: relative; }
+  // Transparent corners of one ornament must not intercept the glass or
+  // caption of its neighbor on a crowded branch.
+  .ornament-glass > path, .ornament-glass > g { pointer-events: visiblePainted; }
+  .ornament-rest-title, .task-drag-handle, .task-options { pointer-events: auto; }
+  &[data-lifted] .hook-marker { visibility: hidden; }
+  &:hover, &:focus-within { z-index: 2; }
+}
+.hook-marker {
+  position: absolute;
+  left: calc(50% + var(--glass-size) * .056); top: 1px;
+  width: 0; height: 0; pointer-events: none;
+  &::before {
+    content: ''; position: absolute; right: -3px; bottom: -5px; width: 46px; height: 23px;
+    transform: scaleX(var(--twig-direction)); transform-origin: calc(100% - 3px) calc(100% - 5px);
+    background: url('/branch-hook.svg') center / contain no-repeat;
+  }
+  &::after {
+    content: ''; position: absolute; width: 8px; height: 8px; left: -4px; top: -4px;
+    border: 1.5px solid #ffdf92; border-radius: 50%; background: #347159;
+  }
+}
+.region-empty {
+  position: absolute; z-index: 2; left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: 85%; border-radius: 18px;
+}
+.region-empty { top: 54px; padding: 4px 11px; margin: 0; font-size: .91rem; }
+.task-ornament {
+  position: relative; width: 100%; text-align: center; user-select: none; -webkit-user-select: none;
+  scroll-margin-block: 12px;
+  h3 { margin: 0; font: 500 clamp(1.05rem, 1.39vw, 1.25rem)/1.24 var(--body-font); }
+  button:focus-visible { outline: 3px solid #ffe3aa; outline-offset: 2px; }
+  &[data-dragging] { visibility: hidden; }
+  &[data-deleting] { opacity: 0; transition: opacity .17s; pointer-events: none; }
+}
+.ornament-open {
+  display: block; width: 100%; padding: 0; border: 0; border-radius: 12px;
+  background: transparent; color: #fff9e7; font: inherit; cursor: grab;
+  touch-action: none; -webkit-touch-callout: none;
+}
+.ornament-glass {
+  display: block; width: var(--glass-size); height: auto; margin-inline: auto; overflow: visible;
+  filter: drop-shadow(2px 6px 3px #132a3259);
+}
+.ornament-caption { display: flex; justify-content: center; margin: 2px auto 0; }
+.ornament-rest-title {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  overflow-wrap: anywhere; text-wrap: balance; border-radius: 9px; padding-inline: 7px; box-shadow: 0 2px #205e4f, 0 -2px #205e4f;
+}
+.task-drag-handle, .task-options {
+  position: absolute; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent;
+}
+.task-drag-handle {
+  top: calc(var(--glass-size) * .26 - 22px); left: calc(50% - 22px);
+  color: #613c16; cursor: grab; touch-action: none;
+  svg { width: 11px; height: 11px; background: #ffe096; border-radius: 2px; }
+  &:hover svg, &:focus-visible svg { outline: 3px solid #ffe096; }
+}
+.task-options {
+  top: calc(var(--glass-size) * .82 - 20px); left: calc(50% + var(--glass-size) * .34 - 6px);
+  color: #fff4cf;
+  &::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: #215748; }
+  svg { position: relative; transform: rotate(90deg); }
+  &:hover::before, &:focus-visible::before, &[aria-expanded='true']::before { background: #173b37; }
+}
+.task-drag-overlay {
+  width: var(--ornament-width);
+  position: fixed; z-index: 55; margin: 0; pointer-events: none; user-select: none;
+  .ornament-glass { filter: drop-shadow(3px 13px 6px #10202b80); }
+  .task-options { visibility: hidden; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .task-options { opacity: .42; }
+  .task-ornament:is(:hover, :focus-within) .task-options, .task-options[aria-expanded='true'] { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .study[data-ambient='on'] .task-ornament[data-celebrating] .ornament-glass { animation: glass-chime .62s ease-out; transform-origin: 50% 3%; }
+}
+@keyframes glass-chime {
+  20% { transform: rotate(5deg); }
+  50% { transform: rotate(-3deg); }
+  78% { transform: rotate(1deg); }
+}
+
+.board-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.task-actions-menu {
+  position: fixed;
+  z-index: 50;
+  width: min(204px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--surface, #254542);
+  color: var(--ink, #fff8e4);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  box-shadow: 0 8px 22px #122b3b40;
+  [role='separator'] { height: 1px; margin: 3px 7px; background: var(--line); }
+  button {
+    width: 100%;
+    min-height: 35px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border: 0;
+    border-radius: 9px;
+    padding: 5px 9px;
+    color: inherit;
+    background: transparent;
+    font: 500 .87rem/1.3 var(--body-font, sans-serif);
+    text-align: left;
+    cursor: pointer;
+    &:hover, &:focus-visible { background: color-mix(in srgb, var(--ink) 10%, var(--surface)); outline: 1px solid var(--focus); outline-offset: -1px; }
+    &:disabled { opacity: .43; cursor: default; }
+    &.destructive { color: #ff9d9e; }
+  }
+}
+[data-theme='day'] .task-actions-menu .destructive { color: #a52c47; }
+@media (max-width: 935px) {
+  .study { --glass-size: clamp(88px, 20vw, 140px); --ornament-width: clamp(115px, 40vw, 204px); }
+  .ornament-field { height: 1280px; }
+}
+@media (pointer: coarse) {
+  .task-actions-menu button { min-height: 44px; }
+}
+@media (max-width: 420px) {
+  .task-options { left: min(calc(50% + var(--glass-size) * .34 - 6px), calc(100% - 36px)); }
+}
+@media (max-width: 760px) and (orientation: portrait), (max-width: 550px) {
+  .tree-stage { --bough-width: 100%; }
+  // Continue the first painted branch behind the section marker. The interactive
+  // pins stay in the clear area below it as the landscape changes around them.
+  .ornament-field > .tree-boughs { top: calc(-1 * var(--zone-marker-height)); }
+}
