@@ -15,6 +15,8 @@ export default function useTreeTravel(scene, hasTree, ambient) {
   useLayoutEffect(() => {
     const viewport = scene.current
     if (!hasTree || !enabled) return
+    const cityBackdrop = viewport.querySelector('.city-framing')
+    const cityInGlass = viewport.querySelector('.window-cityscape')
     const zones = [...viewport.querySelectorAll('.tree-environment')].map(node => ({
       node,
       layers: [...node.querySelectorAll('[data-parallax]')].map(layer => ({
@@ -30,7 +32,9 @@ export default function useTreeTravel(scene, hasTree, ambient) {
         if (phase === zone.phase) continue
         zone.phase = phase
         for (const { layer, distance } of zone.layers) {
-          layer.style.transform = 'translateY(' + (phase * distance * amount).toFixed(2) + 'px)'
+          const shift = (phase * distance * amount).toFixed(2) + 'px'
+          layer.style.transform = 'translateY(' + shift + ')'
+          if (layer === cityBackdrop) cityInGlass?.style.setProperty('--city-drift', shift)
         }
       }
     }
@@ -70,6 +74,7 @@ export default function useTreeTravel(scene, hasTree, ambient) {
       events.abort()
       interrupt()
       observer.disconnect()
+      cityInGlass?.style.removeProperty('--city-drift')
       for (const { layers } of zones) {
         for (const { layer } of layers) layer.style.removeProperty('transform')
       }

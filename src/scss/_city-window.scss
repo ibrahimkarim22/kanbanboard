@@ -1,0 +1,59 @@
+@use 'sass:math';
+
+// Row 110 of the 300 x 113 cat touches the sill. Scale the painted rise and run
+// along their own axes so its contact line follows the wood even on tall phones.
+@mixin on-sill($cx, $contact-y, $width, $rise, $run, $art-width, $art-height) {
+  $height: $width * math.div(113, 300);
+  left: math.percentage(math.div($cx - $width * .5, $art-width));
+  top: math.percentage(math.div($contact-y - $width * math.div(110, 300), $art-height));
+  width: math.percentage(math.div($width, $art-width));
+  height: math.percentage(math.div($height, $art-height));
+  transform: rotate(atan2(#{100cqh * math.div($rise, $art-height)}, #{100cqw * math.div($run, $art-width)}));
+}
+.city-window-cat {
+  @include on-sill(133, 557.5, 75, 11.9, 65.9, 1536, 1024);
+  position: absolute; transform-origin: 50% math.percentage(math.div(110, 113));
+  --fur-light: brightness(1.1) drop-shadow(0 -.5px .35px #c99d6b73);
+  &::before { content: ''; }
+  &::before, .city-cat-flank::after {
+    position: absolute; inset: 0;
+    background: url('/art/city-window-cat.webp') center / 100% 100% no-repeat;
+    filter: var(--fur-light);
+  }
+}
+.city-window-cat .city-cat-eyes { inset: 0; width: 100%; height: 100%; }
+.city-cat-lid { transform: scaleY(0); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-ambient='on'] .city-cat-lid {
+    animation: city-cat-peek 28s -13s ease-in-out infinite;
+    animation-play-state: var(--scenery-play-state, running);
+  }
+}
+@keyframes city-cat-peek {
+  0%, 82%, 94%, 100% { transform: scaleY(0); }
+  86.5%, 89.5% { transform: scaleY(1); }
+}
+@media (max-aspect-ratio: 1/1) {
+  .city-window-cat { @include on-sill(53, 1076.3, 48, 14.9, 42.9, 862, 1824); }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .city-window-cat { --fur-light: brightness(1.15) drop-shadow(0 -.65px .45px #d0a27385); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-ambient='on'] {
+    .city-cat-flank {
+      position: absolute; inset: 0;
+      clip-path: inset(-8% -1% 4% 38%);
+    }
+    .city-cat-flank::after {
+      content: '';
+      // Blend into the fixed fur beyond the face and above the paws and sill.
+      mask-image: linear-gradient(to right, transparent 38.33%, black 55%),
+        linear-gradient(to bottom, black 64%, transparent 92%);
+      mask-composite: intersect;
+      transform-origin: 72.7% 97%;
+      animation: sleeping-cat-breath 3.9s ease-in-out infinite;
+      animation-play-state: var(--scenery-play-state, running);
+    }
+  }
+}
