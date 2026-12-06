@@ -1,5 +1,6 @@
 @use 'firelight-motion';
 @use 'window-light';
+@use 'city-window';
 
 .tree-environment {
   position: absolute;
@@ -29,28 +30,101 @@
 .sky-moon { width: clamp(103px, 12vw, 178px); right: 4%; top: calc(var(--mast-height) + clamp(18px, 9%, 85px)); }
 
 .environment-progress {
-  --atmosphere: #414d73;
-  --cloud-sky: #6686a5;
-  --horizon-sky: #aab2bc;
-  --cloud-face: #d2d9e2aa;
-  --city-far: #8997aa;
-  --city-mid: #687b94;
-  --city-near: #495f7b;
-  --city-reflection: #91a2b1;
-  --city-window: #efd29d;
-  background: linear-gradient(var(--atmosphere), var(--cloud-sky) min(45%, 410px), var(--horizon-sky));
+  --city-transition: #414d73;
+  background: #060606;
+  // The sky blends at the section boundary while the balcony stays in view.
+  &::after {
+    content: ''; position: absolute; inset: 0 0 auto; height: clamp(32px, 5vh, 60px);
+    background: linear-gradient(var(--city-transition), transparent);
+  }
 }
 .city-view {
-  position: sticky; top: 0;
-  height: min(100%, 100dvh);
+  position: sticky; top: 0; display: block;
+  height: min(100%, 100svh); overflow: clip;
+  &::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at top left, #11111140, transparent 48%);
+  }
 }
-.city-clouds { width: 105%; top: 12%; left: -2%; }
-.tree-environment .city-distance {
-  width: 100%; height: clamp(61px, 8vw, 116px); bottom: -8px;
-  fill: color-mix(in srgb, var(--city-far) 68%, var(--horizon-sky));
+.city-snow {
+  position: absolute; inset: 0; overflow: clip;
+  &::before, &::after {
+    content: ''; position: absolute; inset: 0 -12px calc(-1 * var(--snow-step));
+    background-size: var(--snow-width) var(--snow-step);
+  }
+  &::before {
+    --snow-width: 283px; --snow-step: 217px; --snow-drift: 5px; --snow-period: 14s;
+    background-image:
+      radial-gradient(circle at 4% 28%, #dceafb88 .6px, transparent 1.35px),
+      radial-gradient(circle at 27% 13%, #eef4ff6b .8px, transparent 1.5px),
+      radial-gradient(circle at 61% 19%, #dceafb80 .5px, transparent 1.4px),
+      radial-gradient(circle at 87% 46%, #eef4ff7a .7px, transparent 1.45px),
+      radial-gradient(circle at 43% 61%, #e4eefc96 .85px, transparent 1.6px),
+      radial-gradient(circle at 17% 85%, #eef4ff70 .6px, transparent 1.4px),
+      radial-gradient(circle at 73% 93%, #e4eefc77 .5px, transparent 1.3px);
+  }
+  &::after {
+    --snow-width: 359px; --snow-step: 263px; --snow-drift: -10px; --snow-period: 9s;
+    background-image:
+      radial-gradient(ellipse 1.8px 2.3px at 19% 17%, #f7faffb3 40%, transparent),
+      radial-gradient(circle at 67% 36%, #fff9e7aa 1px, transparent 2px),
+      radial-gradient(ellipse 2px 1.7px at 34% 71%, #f2f6ffb0 45%, transparent),
+      radial-gradient(circle at 92% 88%, #f6faff8c 1px, transparent 1.9px);
+  }
 }
-.city-uptown { width: clamp(235px, 31%, 510px); right: -1%; bottom: -1%; }
-.city-midtown { width: clamp(220px, 24%, 400px); left: -1%; bottom: -1%; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-ambient='on'] .city-snow {
+    &::before, &::after {
+      animation: city-snow-fall var(--snow-period) -3s linear infinite;
+      animation-play-state: var(--scenery-play-state, running);
+    }
+  }
+}
+// Falling one tile height makes the loop seamless at every viewport size.
+@keyframes city-snow-fall {
+  from { transform: translateY(calc(-1 * var(--snow-step))); }
+  50% { transform: translate(var(--snow-drift), calc(-.5 * var(--snow-step))); }
+  to { transform: translateY(0); }
+}
+.city-framing {
+  --city-art-ratio: calc(1536 / 1024);
+  --city-focus-x: 66%; --city-focus-y: 58%;
+  position: absolute; inset: -6px 0 auto;
+  width: 100%; height: calc(100% + 12px); container-type: size;
+}
+.city-panorama {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-width: none;
+  object-fit: cover; object-position: var(--city-focus-x) var(--city-focus-y);
+  filter: saturate(.8);
+}
+// Share the picture's crop and parallax so details stay on their painted marks.
+.city-art-overlay {
+  position: absolute; pointer-events: none; container-type: size;
+  width: max(100cqw, calc(100cqh * var(--city-art-ratio))); aspect-ratio: var(--city-art-ratio);
+  left: var(--city-focus-x); top: var(--city-focus-y);
+  transform: translate(calc(-1 * var(--city-focus-x)), calc(-1 * var(--city-focus-y)));
+}
+.city-art-overlay > .fox-sign-lights {
+  // The same facade is painted at different scales in the two city illustrations.
+  left: calc(100% * 1241.83 / 1536); top: calc(100% * 538.82 / 1024);
+  width: calc(100% * 58 * .8208 / 1536); height: calc(100% * 160 * .89423 / 1024);
+}
+@media (max-aspect-ratio: 1/1) {
+  .city-framing { --city-art-ratio: calc(862 / 1824); --city-focus-x: 72%; --city-focus-y: 25%; }
+  .city-art-overlay > .fox-sign-lights {
+    left: calc(100% * 700 / 862); top: calc(100% * 690 / 1824);
+    width: calc(100% * 58 / 862); height: calc(100% * 160 / 1824);
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  // Keep the Fox blade and the tower crown in the gap beside the branches.
+  .city-framing { width: 108%; --city-focus-x: 85%; }
+}
+@media (max-width: 600px) and (max-aspect-ratio: 7/16) {
+  // On tall phones, keep the apartment window and the theatre in the narrow street view.
+  .city-panorama { object-fit: fill; }
+  .city-art-overlay { width: 100%; height: 100%; }
+}
 
 .tree-zone[data-zone='todo'] {
   --floor-depth: calc(var(--floor-apron) + clamp(70px, 8vw, 118px));
@@ -213,13 +287,16 @@
   [data-ambient='on'] {
     .room-snow-far { animation: room-snow-fall 9s linear infinite; --snow-step: 84px; }
     .room-snow-near { animation: room-snow-fall 6.75s linear infinite; --snow-step: 120px; }
-    .window-night-train { animation: window-night-crossing 62s linear infinite; }
+    .people-mover {
+      animation: people-mover-crossing 20s -3s linear infinite;
+      animation-play-state: var(--scenery-play-state, running);
+    }
     .room-flame-layer { animation: room-flame-roll var(--flame-period) var(--flame-phase) ease-in-out infinite; }
     .room-ember-bed { animation: room-ember-breathe 2.8s -.8s ease-in-out infinite alternate; }
     .room-flame-neck { animation: room-flame-pinch var(--flame-period) var(--flame-phase) ease-in-out infinite; }
     .room-flame-tip { animation: room-flame-release var(--flame-period) var(--flame-phase) ease-in-out infinite; }
     .sleeping-cat-ribs { animation: sleeping-cat-breath 3.9s ease-in-out infinite; }
-    .room-snow-far, .room-snow-near, .window-night-train, .room-flame-layer, .room-ember-bed, .room-flame-neck, .room-flame-tip, .sleeping-cat-ribs {
+    .room-snow-far, .room-snow-near, .room-flame-layer, .room-ember-bed, .room-flame-neck, .room-flame-tip, .sleeping-cat-ribs {
       animation-play-state: var(--scenery-play-state, running);
     }
   }
@@ -229,10 +306,10 @@
   38% { transform: scale(1.008, 1.055); }
 }
 @keyframes room-snow-fall { to { transform: translateY(var(--snow-step)); } }
-// Both the long wait and the jump back to the right take place outside the glass.
-@keyframes window-night-crossing {
-  0%, 8% { transform: translateX(292px); }
-  22%, 100% { transform: translateX(-84px); }
+// Hold offscreen between passes so both the exit and the restart stay out of view.
+@keyframes people-mover-crossing {
+  from { transform: translateX(var(--mover-entry)); }
+  39%, to { transform: translateX(-136px); }
 }
 @keyframes room-flame-roll {
   0%, 100% { d: var(--flame-a); }
@@ -260,29 +337,13 @@
 
 [data-theme='day'] {
   .environment-done { --outer-space: #262c52; --violet-sky: #3c4167; --atmosphere: #506184; }
-  .environment-progress {
-    --atmosphere: #506184; --cloud-sky: #80a6c1; --horizon-sky: #c5c7c4;
-    --cloud-face: #e7e8eacd; --city-far: #a0aeb8; --city-mid: #8395a7; --city-near: #5c758c;
-  }
+  .environment-progress { --city-transition: #506184; }
 }
 
 @media (max-width: 760px) {
   .environment-done::before { background-size: 490px auto; }
   .sky-constellation { width: 100px; left: -19px; top: 50%; opacity: .5; }
   .sky-moon { width: clamp(70px, 19vw, 105px); right: 3%; top: calc(var(--mast-height) + 7px); }
-  .environment-progress {
-    background:
-      radial-gradient(ellipse 64% 180px at 100% 68px, #cdd9e078, transparent),
-      linear-gradient(var(--atmosphere), var(--cloud-sky) min(45%, 410px), var(--horizon-sky));
-  }
-  .city-clouds { width: 130%; top: 35px; left: -18%; }
-  // Bring the tower into the clear sky at the first bough, with its lower
-  // stories lost in haze. The neighborhood below stays at the horizon.
-  .city-midtown {
-    width: clamp(115px, 38%, 195px); bottom: auto; left: auto; right: -2px; top: 1px;
-    mask-image: linear-gradient(black 49%, #000b 67%, transparent 97%);
-  }
-  .city-uptown { width: clamp(130px, 45%, 215px); left: -12px; right: auto; }
   .tree-zone[data-zone='todo'] {
     --floor-depth: calc(var(--floor-apron) + 43px);
     --floor-trim: 6px;

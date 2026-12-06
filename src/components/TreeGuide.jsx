@@ -21,7 +21,9 @@ export function ZoneLabel({ status, count }) {
   return <div className="zone-label">
     <h2 id={'heading-' + status} data-tree-drop-region={status === 'done' ? undefined : status}>
       <span className="zone-name">{title.toUpperCase()}</span>
-      <span className="zone-count">{total ? shown + ' of ' + total : shown} {Number(total ?? shown) === 1 ? 'task' : 'tasks'}</span>
+      <span className="zone-count">
+        {status === 'progress' && 'City · '}{total ? shown + ' of ' + total : shown} {Number(total ?? shown) === 1 ? 'task' : 'tasks'}
+      </span>
     </h2>
   </div>
 }

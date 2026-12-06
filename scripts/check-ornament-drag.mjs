@@ -112,7 +112,8 @@ async function checkGeography(page, touch) {
   const jumps = page.locator('[data-tree-jump]')
   assert.deepEqual(await jumps.evaluateAll(nodes => nodes.map(node => node.dataset.treeJump)), statuses)
   const names = ['COMPLETED', 'IN PROGRESS', 'TO DO']
-  const landmarks = ['.sky-moon', '.city-midtown', '.room-hearth']
+  const landmarks = ['.sky-moon', '.city-panorama', '.room-hearth']
+  await page.locator('.city-panorama').evaluate(image => image.decode())
   const colors = new Set()
   let previousBottom = null
   for (const [i, status] of statuses.entries()) {

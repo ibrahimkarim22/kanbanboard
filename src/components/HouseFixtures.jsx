@@ -1,4 +1,4 @@
-import WindowTrain from './WindowTrain.jsx'
+import WindowCityscape from './WindowCityscape.jsx'
 
 // Inner lip of the brick arch in the 460 × 360 hearth drawing.
 const firebox = 'M109 299v-68c0-45 51-75 120-75s115 30 115 75v68Z'
@@ -235,10 +235,7 @@ export function RoomWindow() {
     <rect x="6" y="4" width="278" height="538" fill="#644a40" stroke="#30252b" strokeWidth="3"/>
     <g clipPath="url(#common-room-glass)">
       <rect x="16" y="14" width="258" height="518" fill="#0c2530"/>
-      <image className="window-forest" href="/winter-forest-cel.webp" x="16" y="14"
-        width="258" height="518" preserveAspectRatio="none"/>
-      <rect x="16" y="14" width="258" height="518" fill="url(#common-room-night-glass)"/>
-      <WindowTrain/>
+      <WindowCityscape/>
       <g opacity=".7"><WindowSnow/></g>
     </g>
     <rect x="15" y="13" width="260" height="520" fill="none" stroke="#343439" strokeWidth="5"/>

@@ -9,7 +9,13 @@
 .railway-back { z-index: -6; }
 // The elevated rails and their vehicles cross in front of the hanging tasks
 // (1). The nearest presents on the left of the rug sit one step closer (3).
-.railway-front { z-index: 2; }
+.railway-front {
+  z-index: 2;
+  // Steam from the upper crossing rises past the ceiling into the city view.
+  // Keep the side exits and the floor edge clipped to the railway viewport.
+  overflow: visible;
+  clip-path: inset(-100% 0 0);
+}
 .station-signal {
   .signal-red { fill: #694745; }
   .signal-green { fill: #344e45; }
