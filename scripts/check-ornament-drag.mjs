@@ -6,6 +6,9 @@ import { guestKey } from '../src/data/guest.js'
 
 const board = guestBoard()
 const task = board.tasks.findLast(item => item.status === 'todo')
+// Tiers are painted bottom-first so the upper branches overlap the lower ones.
+// querySelector finds the lowest painted face before the other To Do tiers.
+const lowestBoughSelector = '#region-todo .tree-tier .tree-branch-face'
 for (let i = 0; i < 2; i++) {
   board.tasks.push({ ...task, id: 'finished-' + i, title: 'Finished task ' + (i + 1), status: 'done' })
 }
@@ -96,7 +99,7 @@ async function checkPaintedLandmark(page, selector) {
 
 async function checkGeography(page, touch) {
   const statuses = ['done', 'progress', 'todo']
-  for (const selector of ['[data-tree-star]', '.tree-ornaments', '.tree-foot', '.tree-gift-add']) {
+  for (const selector of ['[data-tree-star]', '.tree-ornaments', '.tree-gifts']) {
     const offset = await page.locator(selector).first().evaluate(element => {
       const box = element.getBoundingClientRect()
       return box.left + box.width / 2 - window.innerWidth / 2
@@ -153,7 +156,7 @@ async function checkGeography(page, touch) {
   })
   assert.equal(crownJoin, null)
   assert.equal(await page.locator('.tree-region-heading').count(), 0, 'Remove the old tree divider pills')
-  for (const selector of landmarks) await checkPaintedLandmark(page, selector)
+  for (const selector of [...landmarks, '.room-window']) await checkPaintedLandmark(page, selector)
   for (const status of ['todo', 'progress', 'done']) {
     const jump = page.locator('[data-tree-jump="' + status + '"]')
     assert.equal(await jump.getAttribute('aria-controls'), 'region-' + status)
@@ -170,6 +173,9 @@ async function checkGarlandEdges(page) {
       const garland = face.closest('.tree-tier').querySelector('.tree-garland')
       const cords = garland?.querySelectorAll('.tree-face-cord')
       if (cords?.length !== 1) return 'Expected one light string per bough'
+      const light = cords[0].querySelector('[data-string-bulb]:not([data-bulb-resting]) .tree-light-halo')
+      if (!light || !light.getBoundingClientRect().width || Number(getComputedStyle(light).opacity) === 0 ||
+        Number(getComputedStyle(light).fillOpacity) === 0) return 'Expected a lit bulb in ' + face.closest('[data-zone]').dataset.zone
       const wire = cords[0].querySelector('.tree-light-wire')
       if (!wire?.getTotalLength()) return 'Missing light wire on a bough'
       if (getComputedStyle(wire.parentElement).clipPath === 'none') return 'Light wire must be clipped to the painted branch'
@@ -211,7 +217,10 @@ async function checkTreeTravel(page, reduced) {
   const travel = page.evaluate(async () => {
     const viewport = document.querySelector('.scene-scroll')
     const hearth = document.querySelector('#region-todo')
-    const target = viewport.scrollTop + hearth.getBoundingClientRect().top - viewport.getBoundingClientRect().top
+    const mast = document.querySelector('.masthead').getBoundingClientRect()
+    if (Math.abs(viewport.getBoundingClientRect().top - mast.top) > 1)
+      throw new Error('The scene should scroll beneath the transparent header')
+    const target = viewport.scrollTop + hearth.getBoundingClientRect().top - mast.bottom
     const samples = new Set()
     const start = performance.now()
     while (viewport.scrollTop < target - 3 && performance.now() - start < 5000) {
@@ -244,18 +253,20 @@ async function checkTreeTravel(page, reduced) {
 async function checkRoomFloor(page, input, touch) {
   const scene = page.locator('.scene-scroll')
   const size = page.viewportSize()
-  const room = () => scene.evaluate(viewport => {
+  const room = () => scene.evaluate((viewport, boughSelector) => {
     const rect = selector => viewport.querySelector(selector).getBoundingClientRect()
-    const foot = rect('.tree-foot').bottom
+    const base = rect(boughSelector).bottom
+    const trunk = rect('.tree-trunk-face')
     return {
       scroll: viewport.scrollTop, limit: viewport.scrollHeight - viewport.clientHeight,
-      floor: rect('.room-floor').top - foot, hearth: rect('.room-hearth').bottom - foot,
-      presents: rect('.tree-gifts').bottom - foot, foot: foot + viewport.scrollTop,
+      floor: rect('.room-floor').top - base, hearth: rect('.room-hearth').bottom - base,
+      presents: rect('.tree-gifts').bottom - base, bough: base + viewport.scrollTop,
+      trunkTop: trunk.top - base, trunkBottom: trunk.bottom - base,
     }
-  })
+  }, lowestBoughSelector)
   const origin = await room()
   const aligned = state => {
-    for (const key of ['floor', 'hearth', 'presents', 'foot', 'limit']) {
+    for (const key of ['floor', 'hearth', 'presents', 'bough', 'trunkTop', 'trunkBottom', 'limit']) {
       assert(Math.abs(state[key] - origin[key]) <= 1, key + ' moved relative to the tree during ordinary scroll')
     }
   }
@@ -299,28 +310,75 @@ async function checkRoomFloor(page, input, touch) {
     const settled = await room()
     aligned(settled)
     assert(Math.abs(settled.scroll - boundary) <= 1, 'Bottom position should stay settled')
+    const contact = await page.locator('.tree-trunk-face').evaluate((wood, boughSelector) => {
+      const foliage = document.querySelector(boughSelector)
+      const floorNode = document.querySelector('.room-floor')
+      const floor = floorNode.getBoundingClientRect()
+      const rug = getComputedStyle(floorNode, '::before')
+      const rugWidth = parseFloat(rug.width), rugHeight = parseFloat(rug.height)
+      const rugCenter = floor.left + floorNode.clientLeft + parseFloat(rug.left)
+      const rugTop = floor.top + floorNode.clientTop + parseFloat(rug.top)
+      const parcel = document.querySelector('.tree-gift-add').getBoundingClientRect()
+      const trunk = wood.getBoundingClientRect()
+      const woodMatrix = wood.getScreenCTM().inverse()
+      const foliageMatrix = foliage.getScreenCTM().inverse()
+      const x = trunk.left + trunk.width / 2
+      let meetsFoliage = false, reachesFloor = false, rootY
+      for (let y = trunk.top; y <= trunk.bottom; y++) {
+        const point = new DOMPoint(x, y)
+        if (!wood.isPointInFill(point.matrixTransform(woodMatrix))) continue
+        rootY = y
+        const insideFoliage = foliage.isPointInFill(point.matrixTransform(foliageMatrix))
+        if (insideFoliage) meetsFoliage = true
+        if (!insideFoliage && y >= floor.top && y <= floor.bottom) reachesFloor = true
+      }
+      // The painted cloth in hearth-rug.svg starts at y=5–6 and ends at
+      // y=94–95 in its 900 × 108 viewBox. Its rear corners sit at x=109 and 795.
+      const onRug = rug.backgroundImage.includes('hearth-rug.svg') &&
+        Math.abs(x - rugCenter) <= rugWidth * .37 &&
+        rootY >= rugTop + rugHeight * 6 / 108 && rootY <= rugTop + rugHeight * 94 / 108
+      const clearOfParcel = x < parcel.left || x > parcel.right || rootY < parcel.top || rootY > parcel.bottom
+      return { meetsFoliage, reachesFloor, withinFloor: trunk.bottom <= floor.bottom + 1, onRug, clearOfParcel }
+    }, lowestBoughSelector)
+    assert(contact.meetsFoliage, 'The wooden trunk should connect to the lowest illustrated branch')
+    assert(contact.reachesFloor && contact.withinFloor, 'Exposed wood should reach the room floor')
+    assert(contact.onRug, 'The root center should land on the painted rug between its rear edge and fringe')
+    assert(contact.clearOfParcel, 'The Add task gift should leave the root contact point visible')
     const gifts = page.getByRole('button', { name: 'Add task', exact: true })
     assert(await gifts.evaluate(button => {
-      const seat = document.querySelector('.tree-foot ellipse').getBoundingClientRect()
+      const parcels = button.closest('.tree-gifts').getBoundingClientRect()
       const floor = document.querySelector('.room-floor').getBoundingClientRect()
       const hearth = document.querySelector('.room-hearth').getBoundingClientRect()
       const viewport = document.querySelector('.scene-scroll').getBoundingClientRect()
-      const footer = document.querySelector('.workspace-footer').getBoundingClientRect()
-      return floor.top <= seat.bottom && floor.bottom >= seat.bottom - 1 && hearth.bottom >= floor.top &&
-        hearth.bottom > viewport.top && hearth.bottom <= footer.top &&
-        footer.top > button.getBoundingClientRect().bottom &&
+      const details = document.querySelector('.floor-details').getBoundingClientRect()
+      const hitArea = button.getBoundingClientRect()
+      return parcels.bottom >= floor.top - 1 && parcels.bottom <= floor.bottom + 1 &&
+        hearth.bottom >= floor.top &&
+        hearth.bottom > viewport.top && hearth.bottom <= details.top &&
+        details.top >= floor.top && Math.abs(details.bottom - floor.bottom) <= 1 &&
+        Math.abs(floor.bottom - viewport.bottom) <= 1 &&
+        hitArea.left >= viewport.left && hitArea.right <= viewport.right &&
+        hitArea.top >= viewport.top && hitArea.bottom <= details.top &&
         [...button.children].every(parcel => {
           const r = parcel.getBoundingClientRect()
           return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height * .7))
         })
-    }), 'The trunk, hearth and parcels should share the visible floor above the footer')
+    }), 'The wooden floor should reach the viewport edge with room for its controls below the gifts')
+    const ambient = page.getByRole('switch', { name: 'Ambient effects' })
+    const previous = await ambient.isChecked()
+    await input.click(await point(ambient))
+    assert.equal(await ambient.isChecked(), !previous)
+    await ambient.focus()
+    await page.keyboard.press('Space')
+    assert.equal(await ambient.isChecked(), previous)
     const clusters = page.locator('.tree-gifts .gift-cluster')
     const newTask = page.getByRole('dialog', { name: 'New task' })
-    assert.equal(await clusters.count(), 2, 'Decorative gifts should flank the Add task gift')
+    assert.deepEqual(await clusters.evaluateAll(nodes => nodes.map(node => node.dataset.placement)),
+      ['left', 'center', 'right'], 'Decorative gifts should also fill the rug in front of the roots')
     assert.equal(await page.locator('.tree-gifts').getByRole('button').count(), 1)
     for (const cluster of await clusters.all()) {
       const parcels = cluster.locator('.wrapped-gift')
-      assert(await parcels.count() >= 3, 'Each side should contain a pile of gifts')
+      assert(await parcels.count() >= 3, 'Each group should contain several wrapped parcels')
       assert(await parcels.evaluateAll(nodes => nodes.every(node => !node.closest('button, [role="button"]'))))
       await input.click(await point(parcels.last(), .7))
       assert.equal(await newTask.isVisible(), false, 'A decorative gift must not open the editor')
@@ -404,14 +462,18 @@ async function checkInlay(done, expected) {
 // Measure scenery relative to its own field. The star is free to move the
 // entire tree further down the page, but it must never stretch a branch.
 function treeGeometry(page) {
-  return page.evaluate(() => {
+  return page.evaluate(boughSelector => {
     const round = n => Math.round(n * 10) / 10
     const fields = [...document.querySelectorAll('.ornament-field')]
     const foliage = document.querySelector('.star-foliage').getBoundingClientRect()
-    const trunk = document.querySelector('.tree-foot .fir-outline').getBoundingClientRect()
+    const bough = document.querySelector(boughSelector).getBoundingClientRect()
+    const trunk = document.querySelector('.tree-trunk-face').getBoundingClientRect()
+    const gifts = document.querySelector('.tree-gifts').getBoundingClientRect()
     return {
       crownFoliage: [round(foliage.width), round(foliage.height)],
-      trunk: [round(trunk.width), round(trunk.height)],
+      lowestFoliage: [round(bough.width), round(bough.height), round(bough.bottom - gifts.top)],
+      trunk: [round(trunk.width), round(trunk.height), round(trunk.left - gifts.left), round(trunk.top - gifts.top)],
+      gifts: [round(gifts.width), round(gifts.height)],
       branches: fields.map(field => {
         const area = field.getBoundingClientRect()
         return [round(area.width), round(area.height), ...[...field.querySelectorAll('.tree-branch-face')].map(path => {
@@ -420,7 +482,7 @@ function treeGeometry(page) {
         })]
       }),
     }
-  })
+  }, lowestBoughSelector)
 }
 
 async function verifyPins(page) {

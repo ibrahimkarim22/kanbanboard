@@ -1,3 +1,6 @@
+@use 'firelight-motion';
+@use 'window-light';
+
 .tree-environment {
   position: absolute;
   inset: 0;
@@ -23,7 +26,7 @@
   }
 }
 .sky-constellation { width: clamp(92px, 14vw, 218px); left: 33%; top: 14%; opacity: .67; }
-.sky-moon { width: clamp(103px, 12vw, 178px); right: 4%; top: clamp(18px, 9%, 85px); }
+.sky-moon { width: clamp(103px, 12vw, 178px); right: 4%; top: calc(var(--mast-height) + clamp(18px, 9%, 85px)); }
 
 .environment-progress {
   --atmosphere: #414d73;
@@ -39,7 +42,7 @@
 }
 .city-view {
   position: sticky; top: 0;
-  height: min(100%, calc(100dvh - var(--mast-height)));
+  height: min(100%, 100dvh);
 }
 .city-clouds { width: 105%; top: 12%; left: -2%; }
 .tree-environment .city-distance {
@@ -49,38 +52,211 @@
 .city-uptown { width: clamp(235px, 31%, 510px); right: -1%; bottom: -1%; }
 .city-midtown { width: clamp(220px, 24%, 400px); left: -1%; bottom: -1%; }
 
-.environment-todo {
-  --wall-top: #764956;
-  --wall: #946555;
-  --firelight: #dfa36a50;
-  --floor: #94664f;
-  --floor-seam: #845a49;
-  --baseboard: #76504a;
-  // The gifts rest at the front of the room. Measure the back wall from
-  // the same floor line at every scroll position, including on phones.
+.tree-zone[data-zone='todo'] {
   --floor-depth: calc(var(--floor-apron) + clamp(70px, 8vw, 118px));
-  background:
-    radial-gradient(ellipse 32% 270px at 15% calc(100% - var(--floor-depth)), var(--firelight), transparent),
-    linear-gradient(var(--wall-top), var(--wall) min(50%, 470px), #a67b62);
+  --floor-trim: 8px;
+  --floorboards-depth: calc(var(--floor-depth) - var(--floor-trim));
+  --rug-top: calc(var(--floorboards-depth) * .09);
+  --rug-depth: calc(var(--floorboards-depth) * .77);
+  --hearth-width: clamp(340px, 39vw, 720px);
+  --hearth-left: clamp(-54px, -3vw, 0px);
+  --hearth-seat: clamp(10px, 1.6vw, 28px);
+  // Centre the exposure on the burning logs in the 460 × 360 hearth drawing.
+  --fire-x: calc(var(--hearth-left) + var(--hearth-width) * .49);
+  --fire-y: calc(100% - var(--floor-foreground) - var(--floor-depth) + var(--hearth-seat) - var(--hearth-width) * .24);
+  --fire-radius-x: clamp(370px, 77vw, 1530px);
+  --fire-radius-y: clamp(460px, 56vw, 940px);
+  --fire-field: ellipse var(--fire-radius-x) var(--fire-radius-y) at var(--fire-x) var(--fire-y);
+  --firelight-play-state: var(--scenery-play-state, running);
+  --ceiling-shadow-knee: clamp(32px, 5vw, 75px);
+  --ceiling-shadow-depth: clamp(100px, 13vw, 210px);
+}
+.environment-todo {
+  bottom: calc(-1 * var(--floor-foreground));
+  background: linear-gradient(100deg, #673344, #512838 56%, #402535);
   &::before {
-    content: ''; position: absolute; inset: 12px 0 0;
-    border-top: 3px solid #dda78545;
-    background: repeating-linear-gradient(90deg, transparent 0 48px, #ffd09c0b 49px 57px, transparent 58px 100px);
+    content: ''; position: absolute; inset: 0;
+    background: url('/house-weave.svg') 23px 20px / 112px 148px repeat;
+    border-top: 8px solid #2b1d29;
+    box-shadow: inset 0 2px #76533e, inset 0 7px #482834, inset 0 9px #875d4538;
+  }
+  // Keep the wall, fixtures and moulding in shadow right up to the ceiling.
+  // This sits behind the tree, so its silhouette can cross into the room smoothly.
+  &::after {
+    content: ''; position: absolute; inset: 0 0 auto; height: var(--ceiling-shadow-depth);
+    background: linear-gradient(to bottom, #100d1ac7, #160f1e50 var(--ceiling-shadow-knee), transparent);
+    mix-blend-mode: multiply;
   }
 }
-.room-view { position: absolute; inset: 0; }
-.room-floor {
-  position: absolute; inset: auto 0 0; height: var(--floor-depth);
-  border-top: 10px solid var(--baseboard);
-  box-shadow: 0 -3px #e1ae8255, 0 -6px #815447;
-  background:
-    radial-gradient(ellipse 30% 74% at 16% 4%, #ffc4832b, transparent),
-    repeating-linear-gradient(178deg, transparent 0 36px, var(--floor-seam) 37px 39px),
-    repeating-linear-gradient(102deg, transparent 0 270px, #744e432e 271px 273px, transparent 274px 540px),
-    var(--floor);
+// The set and the train receive the full shadow. A lighter pass across the
+// foreground keeps the task lettering readable even on the farthest branches.
+.room-falloff, .room-firelight {
+  position: absolute; inset: 0 0 calc(-1 * var(--floor-foreground)); z-index: 1;
+  pointer-events: none; overflow: clip;
+  mask-image: linear-gradient(to bottom, transparent, #000b var(--ceiling-shadow-knee), black var(--ceiling-shadow-depth));
 }
-.room-hearth { width: clamp(218px, 27%, 420px); left: 2.8%; bottom: calc(var(--floor-depth) - clamp(18px, 3vw, 45px)); }
-.room-window { width: clamp(72px, 10%, 150px); right: 4%; bottom: calc(var(--floor-depth) + clamp(165px, 24vw, 360px)); opacity: .88; }
+.room-falloff {
+  mix-blend-mode: multiply;
+  background: radial-gradient(var(--fire-field), #fff8ea 0%, #fff0dc 13%, #f4dcbc 30%, #ddbaa6 49%, #b99aa0 68%, #938193 87%, #867d93 100%);
+}
+.room-firelight {
+  // The same hearth light reaches the near rails and foreground parcels.
+  z-index: 3;
+  mix-blend-mode: hard-light;
+  background: radial-gradient(var(--fire-field), transparent 15%, #62505a22 35%, #4433454c 55%, #26203766 78%, #19182c70 100%);
+}
+.room-firelight-cast {
+  position: absolute;
+  left: calc(var(--fire-x) - var(--fire-radius-x)); top: calc(var(--fire-y) - var(--fire-radius-y));
+  width: calc(2 * var(--fire-radius-x)); height: calc(2 * var(--fire-radius-y));
+  background: radial-gradient(ellipse closest-side,
+    #ffd99a46 0%, #ffc27262 12%, #ffb86273 23%, #f3a45763 38%, #d9854a45 53%, #d07a461c 69%, transparent 84%);
+}
+.room-view {
+  --seat-width: clamp(139px, 17.5vw, 302px);
+  --seat-right: clamp(8px, 2.4vw, 59px);
+  position: absolute; inset: 0 0 var(--floor-foreground);
+  // Raised oak panels sit between the woven wall and the stone hearth.
+  &::before {
+    content: ''; position: absolute; left: 0; right: 0; bottom: var(--floor-depth);
+    height: clamp(144px, 16vw, 260px);
+    border-block: 9px solid #352025;
+    box-shadow: 0 -2px #aa755160, 0 -5px #47262b, inset 0 3px #a26b463f;
+    background:
+      repeating-linear-gradient(90deg, #241a20 0 3px, #573334 3px 10px, #39252a 11px 14px,
+        transparent 15px calc(100% - 7px), #654136 99%),
+      linear-gradient(#38232b, #563134);
+    background-size: clamp(94px, 10.5vw, 180px) 100%, auto;
+  }
+}
+.room-floor {
+  // Carry the same boards past the front rail, keeping the rug and furniture
+  // anchored to the original floor line.
+  position: absolute; inset: auto 0 calc(-1 * var(--floor-foreground));
+  height: calc(var(--floor-depth) + var(--floor-foreground));
+  border-top: var(--floor-trim) solid #39232a;
+  box-shadow: 0 -3px #8d5b4080, 0 -6px #321e28;
+  background:
+    radial-gradient(ellipse calc(var(--hearth-width) * 1.1) 93% at var(--fire-x) 0%, #eea0598c, transparent),
+    repeating-linear-gradient(179deg, transparent 0 31px, #301e27 32px 33px, #92634a6b 34px 35px),
+    repeating-linear-gradient(112deg, transparent 0 224px, #291e2680 226px 228px, transparent 230px 415px),
+    linear-gradient(105deg, #724336, #503238 55%, #31232b);
+  &::before {
+    content: ''; position: absolute; width: min(85%, 1160px); height: var(--rug-depth); top: var(--rug-top); left: 50%;
+    transform: translateX(-50%);
+    background: url('/hearth-rug.svg') center / 100% 100% no-repeat;
+  }
+  &::after {
+    content: ''; position: absolute; left: 48%; top: 15%; width: 74%; height: 42%;
+    transform-origin: left center; transform: rotate(7deg);
+    background: radial-gradient(ellipse closest-side, #24131c73, #23151d4a 60%, transparent);
+  }
+}
+.room-hearth {
+  width: var(--hearth-width); left: var(--hearth-left);
+  bottom: calc(var(--floor-depth) - var(--hearth-seat));
+}
+.window-seat {
+  width: var(--seat-width);
+  right: var(--seat-right);
+  bottom: calc(var(--floor-depth) - clamp(21px, 2.6vw, 46px));
+  overflow: visible;
+}
+.hearth-cat {
+  --cat-width: clamp(76px, 10.7vw, 178px);
+  width: var(--cat-width);
+  left: max(5px, calc(var(--hearth-left) + var(--hearth-width) * .31 - var(--cat-width) * .5));
+  bottom: calc(min(18px, 2.3vw) + min(14px, 3.9vw) + clamp(6px, 1.2vw, 22px));
+}
+.sleeping-cat-ribs {
+  transform-box: fill-box;
+  transform-origin: 58% 100%;
+}
+.room-gallery {
+  position: absolute; inset: 0; max-width: 2100px;
+  img {
+    position: absolute; display: block; height: auto;
+    filter: brightness(.91) drop-shadow(1px 3px 2px #28162099);
+  }
+  .painting-octagonal { left: 16.2%; top: 3.1%; width: min(3.7%, 62px); }
+  .painting-gilt { left: 3.1%; top: 13.5%; width: min(10.6%, 166px); }
+  .painting-oval { left: 11.4%; top: 27.5%; width: min(4.6%, 80px); }
+  .painting-violin { left: 1.8%; top: 33%; width: min(3.9%, 64px); }
+  .painting-oak { left: 6.8%; top: 42.6%; width: min(4.1%, 60px); transform: rotate(1deg); }
+
+  .painting-seascape { left: 14.5%; top: 12.8%; width: min(5.4%, 102px); }
+  .painting-panoramic { left: 1.2%; top: 27.7%; width: min(8.1%, 145px); }
+  .painting-still-life { left: 12.6%; top: 40.5%; width: min(3.1%, 50px); }
+}
+@media (max-width: 1280px) {
+  // The diagonal track flattens as the room narrows.
+  .room-gallery {
+    .painting-oval { left: 10%; top: 30.2%; }
+    .painting-panoramic { top: 29.7%; }
+  }
+}
+@media (min-width: 936px) {
+  // Let the room heading scroll away before the paintings reach it.
+  .tree-zone[data-zone='todo'] > .zone-label { max-height: 13%; }
+}
+.room-window {
+  width: var(--window-width); right: var(--window-inset);
+  overflow: visible;
+  // The upper railway follows the height of this wall. Mount the window
+  // from the same edge so the rod stays above the crossing at every width.
+  top: 5.5%;
+}
+[data-zone='todo'] {
+  .ornament-glass { filter: brightness(.85) drop-shadow(2px 6px 3px #20182170); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-ambient='on'] {
+    .room-snow-far { animation: room-snow-fall 9s linear infinite; --snow-step: 84px; }
+    .room-snow-near { animation: room-snow-fall 6.75s linear infinite; --snow-step: 120px; }
+    .window-night-train { animation: window-night-crossing 62s linear infinite; }
+    .room-flame-layer { animation: room-flame-roll var(--flame-period) var(--flame-phase) ease-in-out infinite; }
+    .room-ember-bed { animation: room-ember-breathe 2.8s -.8s ease-in-out infinite alternate; }
+    .room-flame-neck { animation: room-flame-pinch var(--flame-period) var(--flame-phase) ease-in-out infinite; }
+    .room-flame-tip { animation: room-flame-release var(--flame-period) var(--flame-phase) ease-in-out infinite; }
+    .sleeping-cat-ribs { animation: sleeping-cat-breath 3.9s ease-in-out infinite; }
+    .room-snow-far, .room-snow-near, .window-night-train, .room-flame-layer, .room-ember-bed, .room-flame-neck, .room-flame-tip, .sleeping-cat-ribs {
+      animation-play-state: var(--scenery-play-state, running);
+    }
+  }
+}
+@keyframes sleeping-cat-breath {
+  0%, 83%, 100% { transform: scale(1); }
+  38% { transform: scale(1.008, 1.055); }
+}
+@keyframes room-snow-fall { to { transform: translateY(var(--snow-step)); } }
+// Both the long wait and the jump back to the right take place outside the glass.
+@keyframes window-night-crossing {
+  0%, 8% { transform: translateX(292px); }
+  22%, 100% { transform: translateX(-84px); }
+}
+@keyframes room-flame-roll {
+  0%, 100% { d: var(--flame-a); }
+  37% { d: var(--flame-b); }
+  68% { d: var(--flame-c); }
+}
+@keyframes room-ember-breathe {
+  from { opacity: .32; }
+  to { opacity: .56; }
+}
+@keyframes room-flame-pinch {
+  0%, 100% { transform: scale(1.02, .78); }
+  34% { transform: scale(.95, 1.08); }
+  58% { transform: scale(.88, .85); }
+  77% { transform: scale(1.05, .72); }
+}
+@keyframes room-flame-release {
+  0% { transform: translate(-2px, 15px) scale(.4, .6); opacity: 0; }
+  23% { transform: translate(-2px, 4px) scale(.8, .88); opacity: 1; }
+  35% { transform: translateY(0) scale(.86, 1.06); opacity: 1; animation-timing-function: linear; }
+  47% { transform: translate(4px, -22px) rotate(11deg) scale(.57, .84); opacity: 1; animation-timing-function: linear; }
+  52% { transform: translate(5px, -33px) rotate(17deg) scale(.38, .55); opacity: .62; animation-timing-function: linear; }
+  56%, 100% { transform: translate(5px, -41px) rotate(22deg) scale(.13, .2); opacity: 0; }
+}
 
 [data-theme='day'] {
   .environment-done { --outer-space: #262c52; --violet-sky: #3c4167; --atmosphere: #506184; }
@@ -88,16 +264,12 @@
     --atmosphere: #506184; --cloud-sky: #80a6c1; --horizon-sky: #c5c7c4;
     --cloud-face: #e7e8eacd; --city-far: #a0aeb8; --city-mid: #8395a7; --city-near: #5c758c;
   }
-  .environment-todo {
-    --wall-top: #815864; --wall: #ae806a; --firelight: #ffd29961;
-    --floor: #a57a5e; --floor-seam: #986b55; --baseboard: #835b50;
-  }
 }
 
 @media (max-width: 760px) {
   .environment-done::before { background-size: 490px auto; }
   .sky-constellation { width: 100px; left: -19px; top: 50%; opacity: .5; }
-  .sky-moon { width: clamp(70px, 19vw, 105px); right: 3%; top: 7px; }
+  .sky-moon { width: clamp(70px, 19vw, 105px); right: 3%; top: calc(var(--mast-height) + 7px); }
   .environment-progress {
     background:
       radial-gradient(ellipse 64% 180px at 100% 68px, #cdd9e078, transparent),
@@ -111,7 +283,40 @@
     mask-image: linear-gradient(black 49%, #000b 67%, transparent 97%);
   }
   .city-uptown { width: clamp(130px, 45%, 215px); left: -12px; right: auto; }
-  .room-hearth { width: clamp(112px, 32%, 218px); left: 1.2%; }
-  .tree-environment .room-window { display: none; }
-  .room-floor { border-top-width: 6px; }
+  .tree-zone[data-zone='todo'] {
+    --floor-depth: calc(var(--floor-apron) + 43px);
+    --floor-trim: 6px;
+    --hearth-width: clamp(218px, 57vw, 360px);
+    --hearth-left: clamp(-68px, -10vw, -30px);
+    --hearth-seat: 12px;
+  }
+  .room-view {
+    --seat-width: clamp(95px, 27vw, 146px);
+    --seat-right: clamp(12px, 6vw, 30px);
+  }
+  .window-seat { bottom: calc(var(--floor-depth) - 13px); }
+  .window-stool-legs { transform-origin: 0 138px; transform: scaleY(1.93); }
+  .window-stool-top { transform: translateY(-29px); }
+}
+@media (max-width: 760px) and (orientation: portrait), (max-width: 550px) {
+  // Fit the decorated mantel in the opening beside the lowest branches.
+  .tree-zone[data-zone='todo'] {
+    --hearth-width: clamp(176px, calc(148px + 7vw), 202px);
+    --hearth-left: clamp(-58px, -10vw, -30px);
+  }
+  // The first indoor branch opens from a narrow neck beside the zone label.
+  // Hang the window in that sightline before the lowest limbs fill the wall.
+  .room-window { top: 43px; }
+  // The first indoor bough leaves a wider pocket beside the heading,
+  // then narrower openings in the wallpaper above the mantel.
+  .room-gallery {
+    .painting-gilt { inset: 90px auto auto 2.3%; width: min(13%, 70px); }
+    .painting-still-life { inset: 83px auto auto 18%; width: min(5.5%, 25px); }
+    .painting-octagonal { inset: 23px auto auto max(104px, 29%); width: 4.8%; }
+    .painting-violin { inset: 172px auto auto 1.4%; width: min(6.5%, 34px); }
+    .painting-oval { inset: 224px auto auto 5.2%; width: min(8%, 43px); }
+    .painting-oak { inset: 328px auto auto 1.4%; width: min(6.3%, 35px); }
+    .painting-panoramic { inset: 417px auto auto 1.6%; width: min(9.4%, 55px); }
+    .painting-seascape { inset: 479px auto auto 2.3%; width: min(9%, 56px); }
+  }
 }

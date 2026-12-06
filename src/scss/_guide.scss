@@ -9,7 +9,7 @@
   pointer-events: none;
   h2 {
     position: sticky;
-    top: clamp(30px, 6vh, 68px);
+    top: calc(var(--mast-height) + clamp(30px, 6vh, 68px));
     width: fit-content;
     max-width: 100%;
     margin: 0;
@@ -22,6 +22,7 @@
 // The crown can grow past a screenful. Leave its heading in the sky above
 // the wide part of the star so it never covers a draggable name.
 [data-zone='done'] .zone-label h2 { position: static; }
+:where([data-zone='done']) > .zone-label { top: var(--mast-height); }
 [data-zone='done'] {
   --zone-letter: #ffe29a;
   --zone-shadow: #492e50;
@@ -81,9 +82,8 @@
   border-radius: 16px;
   pointer-events: auto;
   background: transparent;
-  &:hover, &:focus-visible {
-    background: color-mix(in srgb, currentColor 15%, var(--sky-ui));
-  }
+  svg { filter: drop-shadow(0 1px 1.5px #192030); }
+  &:hover, &:focus-visible { background: #19263894; }
 }
 .branch-guide button {
   color: var(--jump-ink);
@@ -91,23 +91,18 @@
   &[data-tree-jump='progress'] { --jump-ink: #a8ddff; }
   &[data-tree-jump='todo'] { --jump-ink: #ffb69e; }
   &[aria-current='location'] {
-    background: color-mix(in srgb, var(--jump-ink) 14%, var(--sky-ui));
+    background: #1926388f;
     svg { fill: color-mix(in srgb, currentColor 21%, transparent); }
   }
-}
-[data-theme='day'] .branch-guide button {
-  &[data-tree-jump='done'] { --jump-ink: #795520; }
-  &[data-tree-jump='progress'] { --jump-ink: #26577a; }
-  &[data-tree-jump='todo'] { --jump-ink: #904735; }
 }
 @each $status in todo, progress {
   .study:has(.task-board[data-drag-region='#{$status}']) [data-tree-jump='#{$status}'] {
     background: var(--jump-ink);
-    color: var(--sky-ui);
+    color: #172b40;
   }
 }
 .find-tasks {
-  color: var(--ink);
+  color: #fff5e6;
   &[data-filtered='true']::after {
     content: ''; position: absolute; top: 8px; right: 7px;
     width: 7px; height: 7px; border-radius: 50%; background: var(--button-bg);

@@ -1,0 +1,32 @@
+// The room, the firebox lining and the flames reach their peaks together.
+// Local amplitudes keep the logs planted and let the reflected light travel farther.
+.room-firelight-pulse {
+  opacity: var(--firelight-rest-alpha, .72);
+}
+.hearth-flames {
+  --firelight-low-alpha: .94;
+  --firelight-rest-alpha: 1;
+  --firelight-high-alpha: 1;
+  --firelight-low-scale: .99 .965;
+  --firelight-high-scale: 1.012 1.055;
+  transform-origin: 226px 293px;
+}
+.hearth-reflection {
+  --firelight-low-alpha: .63;
+  --firelight-rest-alpha: .84;
+  --firelight-high-alpha: 1;
+  --firelight-low-scale: 1;
+  --firelight-high-scale: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-ambient='on'] .room-firelight-pulse {
+    animation: hearth-draft 5.6s -.8s ease-in-out infinite;
+    animation-play-state: var(--firelight-play-state, running);
+  }
+}
+@keyframes hearth-draft {
+  0%, 38%, 70%, 100% { opacity: var(--firelight-rest-alpha, .72); scale: 1; }
+  23%, 79% { opacity: var(--firelight-high-alpha, .92); scale: var(--firelight-high-scale, 1.06); }
+  56% { opacity: var(--firelight-low-alpha, .52); scale: var(--firelight-low-scale, .94); }
+}

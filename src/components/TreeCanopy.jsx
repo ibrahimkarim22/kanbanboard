@@ -1,11 +1,12 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { BulbGlows, PaperBough, PaperStar } from './TreePaper.jsx'
+import { PaperBough, PaperStar } from './TreePaper.jsx'
 import { Garland, TrimmingPaint } from './TreeTrimmings.jsx'
 import TreePresents from './TreePresents.jsx'
 import Icon from './Icon.jsx'
 import { boughLayers, dressBough } from './boughDrawing.js'
 import { layoutStar, starCenterY } from './starLayout.js'
+import useSceneryVisibility from './useSceneryVisibility.js'
 import '../scss/_canopy.scss'
 
 const regions = {
@@ -21,6 +22,13 @@ const burstColors = ['#ffd45d', '#ffa4bb', '#adadff', '#a8ecce']
 function shadowOffset(sheet) {
   const depth = Math.min(46, sheet.height * .17, sheet.width * .081)
   return { x: depth * .53, y: depth }
+}
+
+// The luminance of the painted bough controls how much light it returns.
+// Its face catches colour, its shaded underside catches less, and the space
+// beyond the contour reflects none.
+function BranchLight({ lamps, face }) {
+  return <use className="tree-needle-spill" href={'#' + lamps} mask={`url(#${face}-light-mask)`}/>
 }
 
 export const TreeBoughs = memo(function TreeBoughs({ status }) {
@@ -39,10 +47,12 @@ export const TreeBoughs = memo(function TreeBoughs({ status }) {
   const layers = useMemo(() => boughLayers({ width, height, start, end, order: region.order, markerHeight }),
     [width, height, start, end, region, markerHeight])
   const strands = useMemo(() => layers.map((layer, i) => dressBough(layer, i, region, unit)), [layers, region, unit])
+  useSceneryVisibility(container, '[data-light-string]', strands.length)
   const last = strands.at(-1)
   const active = last.interactiveCenter
   const prefix = 'trimmings-' + status
-  const lastShadow = shadowOffset(layers.at(-1))
+  const bottomTier = layers.at(-1)
+  const lastShadow = shadowOffset(bottomTier)
   const faceId = index => `foliage-${status}-${index}`
   const lightLabel = active && `${region.label} ${last.lights[last.interactive].color} light`
 
@@ -70,12 +80,29 @@ export const TreeBoughs = memo(function TreeBoughs({ status }) {
       <defs><g id={`foliage-${status}-overhang`} transform={`translate(${lastShadow.x} ${lastShadow.y - height})`}>
         <use href={'#' + faceId(layers.length - 1)}/>
       </g></defs>
+      {status === 'todo' && <defs>
+        {/* The light field is sampled in the ornament field's coordinates.
+            A nearer branch blocks the light from a string tucked behind it.
+            Black adds no light when the field is screen-blended. */}
+        <g id="room-garland-light" transform={`translate(0 ${-markerHeight})`}>
+          {layers.map((_, index) => <g key={index}>
+            <use href={'#' + faceId(index)} fill="black"/>
+            <BranchLight lamps={`${prefix}-lamps-${index}`} face={faceId(index)}/>
+            <use href={`#${prefix}-lamps-${index}`}/>
+          </g>).reverse()}
+        </g>
+      </defs>}
       {layers.map((sheet, index) => {
         const clipId = `${prefix}-cut-${index}`
         const overhang = index ? faceId(index - 1) : region.above && `foliage-${region.above}-overhang`
         return <g className="tree-tier" key={index}>
           <PaperBough sheet={sheet} faceId={faceId(index)} clipId={clipId} overhang={overhang}
             shadow={index ? shadowOffset(layers[index - 1]) : undefined}/>
+          <defs><mask id={faceId(index) + '-light-mask'} maskUnits="userSpaceOnUse"
+            x={sheet.x} y={sheet.y} width={sheet.width} height={sheet.height}>
+            <use href={'#' + faceId(index) + '-paint'}/>
+          </mask></defs>
+          {status !== 'todo' && <BranchLight lamps={`${prefix}-lamps-${index}`} face={faceId(index)}/>}
           <Garland {...{ index, prefix, unit, clipId }} strand={strands[index]}
             activeIndex={index === layers.length - 1 ? last.interactive : -1}/>
         </g>
@@ -175,7 +202,6 @@ function StarArtwork({ width, height }) {
     [.90 * width, height - 3, 148], [.08 * width, height - 3, -147],
     [8, height * .73, -98], [12, armY * .82, -66]]
   return <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false">
-    <defs><BulbGlows/></defs>
     <g className="tree-starburst" strokeWidth="3.5" strokeLinecap="round">
       {rays.map(([x, y, angle], i) => <path key={i} transform={`translate(${x} ${y}) rotate(${angle})`}
         d={i % 3 ? 'M0 0v-7' : 'M0 0v-5m0-5v-1'} stroke={burstColors[i % burstColors.length]}/>)}
@@ -291,44 +317,87 @@ export default function TreeCanopy({ wake, celebrating = emptyList, completedTas
   </div>
 }
 
-export function TreeGifts({ onNewTask, disabled }) {
-  const trunkEdge = `M240-14 C242 13 238 39 239 59 Q241 86 237 107 Q235 119 230 126
-    Q235 130 246 126 Q252 134 264 130 L275 127 Q281 132 293 128 Q302 131 309 126
-    Q302 115 301 101 C297 81 301 65 300 46 Q297 16 301-14`
-  const bark = trunkEdge + 'Z'
-  const trunkFrame = { className: 'trunk-frame', x: 'max(1.5%, calc(50% - 283px))', y: -32,
-    width: 'min(97%, 566px)', height: 'calc(100% + 32px)', viewBox: '0 0 540 168',
-    preserveAspectRatio: 'none', overflow: 'visible' }
-  return <div className="tree-gifts" id="tree-gifts">
-    <svg className="tree-foot" aria-hidden="true" focusable="false">
-      <defs>
-        <mask id="tree-bark-shade" maskUnits="userSpaceOnUse" x="0" y="-100%" width="100%" height="200%">
-          <use href="#foliage-todo-overhang" fill="white"/>
-        </mask>
-      </defs>
-      <svg {...trunkFrame}>
-        <ellipse cx="271" cy="150" rx="242" ry="14" fill="var(--tree-ground-shadow)"/>
-        <ellipse cx="270" cy="128" rx="55" ry="8" fill="#593c363d"/>
-        <defs><clipPath id="tree-bark-edge"><path d={bark}/></clipPath></defs>
-        <path d={bark} fill="#aa6946"/>
-        <g clipPath="url(#tree-bark-edge)">
-          <path d="M236-16h22c1 19-5 33-9 48-7 23 3 34-1 54-3 17-6 30-18 44Z" fill="#c78a59"/>
-          <path d="M284-16c-5 21 2 35 3 52 2 23-9 33-9 52 0 18 4 26-4 43h42V-16Z" fill="#825035"/>
-          <path d="M263 2c5 14-1 23-6 32-5 10-4 16 2 23 7 8 7 16 4 26 6-11 7-21-1-30-6-7-7-11-2-21 6-11 9-20 3-30Z
-            M261 34c-4 7-4 11 1 16 2-4 6-7 4-11-1-3-3-4-5-5Z" fill="#78472f"/>
-          <path d="M262 38q-3 5 0 8 4-5 0-8Z" fill="#bc8255"/>
-          <path d="M290 16c4 18 5 30 0 48l-3 12 7-9c-7 13-8 24-6 38-6-16-4-29 0-42 6-20 6-28 2-47Z
-            M251 83c1 17-2 29-8 43 9-12 12-28 8-43Z
-            M282 111q2 15 10 19l5-1q-10-5-15-18Z" fill="#70432f"/>
-        </g>
-        <path d={trunkEdge} className="fir-outline"/>
-      </svg>
-      <g mask="url(#tree-bark-shade)">
-        <svg {...trunkFrame}>
-          <path d={bark} fill="#503628" opacity=".67"/>
-        </svg>
+const trunkContour = `M15 -2 C14 25 12 47 15 74 C18 96 16 113 12 128
+  C8 143 8 161 6 175 Q5 181 3 186 Q3 189 9 189 Q22 188 34 183
+  Q38 182 36 187 L33 190 Q35 192 43 191 Q54 186 62 187
+  Q76 192 89 189 Q105 185 115 188 Q133 192 151 189 Q158 188 155 185
+  C153 179 152 171 152 162 C152 148 151 139 145 129
+  C136 116 133 103 133 85 C133 61 135 32 135 -2Z`
+
+function TreeTrunk() {
+  // The drawing spans 36% of the boughs. The ink inside it follows the
+  // marked silhouette: about 27% at the neck, opening to 34% at the roots.
+  const frame = { x: '32%', width: '36%', height: '100%',
+    viewBox: '0 0 160 188', preserveAspectRatio: 'none', overflow: 'visible' }
+  return <svg className="tree-foot" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="fir-root-shadow" cx=".32" cy=".48" r=".67">
+        <stop stopColor="#291a20" stopOpacity=".7"/>
+        <stop offset=".58" stopColor="#342027" stopOpacity=".43"/>
+        <stop offset="1" stopColor="#342027" stopOpacity="0"/>
+      </radialGradient>
+      <mask id="fir-needle-shadow" maskUnits="userSpaceOnUse" x="0" y="-100%" width="100%" height="200%">
+        <use href="#foliage-todo-overhang" y="86" fill="white"/>
+      </mask>
+    </defs>
+    <svg {...frame}>
+      <ellipse className="tree-trunk-shadow" cx="94" cy="189" rx="95" ry="5.5"
+        transform="rotate(1 68 188)" fill="url(#fir-root-shadow)"/>
+      <path d="M3 187q21-4 48-3l62 1q29 0 44 3-8 4-35 4l-69 1q-37-1-50-4Z"
+        fill="#332022" opacity=".63"/>
+      <path className="tree-trunk-face" id="fir-wood-face" d={trunkContour} fill="#9b6649"/>
+      <defs><clipPath id="fir-wood-edge"><use href="#fir-wood-face"/></clipPath></defs>
+      <g clipPath="url(#fir-wood-edge)">
+        {/* The broad ridges open into the same toes as the outer contour. */}
+        <path fill="#c08a56" d="M0 -2H40C43 29 36 55 37 74L39 95 34 87
+          C35 114 31 124 26 137L27 131C24 156 18 173 8 187L0 189Z"/>
+        <path fill="#7c503b" d="M51 -2C55 33 47 51 48 76L51 90 47 85
+          C44 104 46 120 42 135C47 124 47 115 49 108L51 116
+          C49 94 55 83 52 67C49 47 58 20 56 -2Z"/>
+        <path fill="#81533b" d="M70 57C71 78 66 90 60 100C54 110 54 122 59 132
+          C63 140 59 152 53 165C64 151 66 139 62 129C58 120 59 110 64 101
+          L62 110C69 94 74 77 70 57Z"/>
+        <path fill="#704a39" d="M100 -2C94 28 104 46 101 69C99 85 94 97 96 116
+          L99 108C98 136 103 149 109 159C113 166 111 177 120 189
+          L145 193 160 180 144 -2Z"/>
+        <path fill="#51392f" d="M125 58C126 87 114 102 119 124L121 118
+          C121 144 136 156 136 171L134 166C136 175 140 182 148 190
+          L161 190 155 94 132 51Z"/>
+        {/* Grain parts around an old branch scar, then rejoins below it. */}
+        <path fill="#b57c51" d="M68 93C62 102 59 115 62 121C65 126 70 116 71 108
+          C70 115 67 118 65 117C62 113 66 102 68 93Z"/>
+        <path fill="#744733" d="M68 102Q71 103 70 108L68 116 64 120
+          Q61 119 62 114L65 106Z"/>
+        <path fill="#ba8154" d="M68 106Q69 108 67 113L64 116 65 111Z"/>
+        {/* Broken lips catch the hearth light on the left edge of bark plates. */}
+        <path fill="#d39a63" d="M28 69C31 87 28 97 25 105L25 111
+          C31 98 33 86 28 69ZM31 131C28 149 24 161 18 171L21 169
+          C17 176 13 182 9 185C22 179 29 157 31 131Z"/>
+        <path fill="#bc855a" d="M44 137C43 154 38 165 32 175L35 173
+          C33 178 30 181 26 184C38 179 44 159 44 137ZM89 90
+          C90 102 86 111 85 122L87 119C87 130 84 135 82 141C89 130 92 107 89 90Z"/>
+        <path fill="#79503b" d="M82 147C80 157 81 167 75 177L71 182
+          C76 181 79 176 82 171L81 178C85 170 84 157 82 147Z"/>
+        <path fill="#926047" d="M107 72C106 91 101 105 105 119L107 116
+          C106 132 113 143 116 149C107 137 101 123 101 110C101 98 105 83 107 72Z"/>
+        {/* Short splits break the long ridges where individual plates lift. */}
+        <path fill="#976646" d="M23 122L24 111 22 108 24 101 21 108 22 112Z
+          M36 153L39 142 38 138 42 127 37 137 37 142Z"/>
+        <path fill="#80523c" d="M73 160L75 150 73 145 76 134 72 144 73 150 70 158Z
+          M90 160L91 153 90 148 92 139 89 148Z"/>
+        <path fill="#5f4234" d="M127 159L124 149 125 144 122 136 126 143 126 149 130 160Z"/>
       </g>
+      <path d={trunkContour} fill="none" stroke="#3c2a29" strokeWidth="2.4" strokeLinejoin="round"/>
     </svg>
+    <g mask="url(#fir-needle-shadow)">
+      <svg {...frame}><path d={trunkContour} fill="#332c2b" opacity=".48"/></svg>
+    </g>
+  </svg>
+}
+
+export function TreeGifts({ onNewTask, disabled }) {
+  return <div className="tree-gifts" id="tree-gifts">
+    <TreeTrunk/>
     <TreePresents onNewTask={onNewTask} disabled={disabled}/>
   </div>
 }

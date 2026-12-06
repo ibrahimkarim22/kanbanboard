@@ -1,0 +1,25 @@
+.tree-railway {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.railway-back { z-index: -6; }
+// The elevated rails and their vehicles cross in front of the hanging tasks
+// (1). The nearest presents on the left of the rug sit one step closer (3).
+.railway-front { z-index: 2; }
+.station-signal {
+  .signal-red { fill: #694745; }
+  .signal-green { fill: #344e45; }
+  .signal-glint-red, .signal-glint-green { opacity: 0; }
+  &[data-aspect='red'] .signal-red { fill: #ff5146; }
+  &[data-aspect='green'] .signal-green { fill: #65ef98; }
+  &[data-aspect='red'] .signal-glint-red, &[data-aspect='green'] .signal-glint-green { opacity: 1; }
+}
+.tree-railway [data-car][visibility="hidden"], .steam-puff[visibility="hidden"] { display: none; }
+.railway-exhaust { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-ambient='on'] .railway-exhaust { display: inline; }
+}

@@ -1,3 +1,7 @@
+import { useRef } from 'react'
+import { Fireplace, RoomWindow } from './HouseFixtures.jsx'
+import SleepingCat, { WindowSeat } from './SleepingCat.jsx'
+import useSceneryVisibility from './useSceneryVisibility.js'
 import '../scss/_environments.scss'
 
 function NightSky() {
@@ -86,52 +90,31 @@ function City() {
   </div>
 }
 
-function Fireplace() {
-  return <svg className="room-hearth" viewBox="0 0 294 202">
-    <ellipse cx="147" cy="192" rx="144" ry="9" fill="#512f3c" opacity=".29"/>
-    <path d="m34 49 226-1-4 128-220 2Z" fill="#994f47"/>
-    <path d="m43 55 207-1-3 121-204-1Z" fill="#bc7360"/>
-    <g stroke="#a65e50" strokeWidth="3" fill="none" opacity=".82">
-      <path d="m44 76 202-2m-204 24 204-1m-205 25 204-1m-204 26 204-1"/>
-      <path d="m74 55 1 19m37-19 1 19m49-21v20m53-20-1 21M56 76v21m39-22v17m99-19 1 17m35-16v23M71 99l-1 22m143-23v22m-157 4v21m176-22-1 21m-162 4v27m148-28v26"/>
-    </g>
-    <path d="M82 176v-49c0-29 24-51 62-54 37-2 67 20 69 49l1 54Z" fill="#d39573"/>
-    <path d="M95 176v-48c0-23 20-41 50-43 28-2 52 15 54 40l1 51Z" fill="#5b3540"/>
-    <path d="M104 175v-45c0-20 17-34 39-37 22-2 37 7 44 19-23-7-56 2-61 31l-2 33Z" fill="#4b3240"/>
-    <path d="m83 122 13 2m-6-25 11 7m7-24 8 11m14-17 3 11m17-13-.3 11m21-8-4 13m22-5-8 12m21 3-11 7m17 11-13 3" stroke="#b0715d" strokeWidth="2.6" strokeLinecap="round"/>
-    <path d="m19 46 253-3 8 5-3 10-257 3-8-5Z" fill="#824a45"/>
-    <path d="m12 45 252-3 16 5-260 7-10-4Z" fill="#e1aa81"/>
-    <path d="m24 178 242-2 13 6-2 9-255 3-14-8Z" fill="#8a534a"/>
-    <path d="m24 173 237-2 18 9-257 5-14-3Z" fill="#dda17a"/>
-    <path d="M120 159c-10-12-9-24 0-37 0 8 3 13 8 16-1-17 15-28 17-44 5 11 11 15 13 27 7-4 10-9 11-15 9 10 14 25 7 38 6-2 8-6 10-11 3 16-8 32-27 35-17 3-31-1-39-9Z" fill="#ef894a"/>
-    <path d="M129 156c-5-5-6-12-3-19 2 6 4 8 8 10-2-12 11-19 13-31 5 9 9 19 6 30 7-4 10-9 12-15 6 10 6 21 0 27-8 8-28 8-36-2Z" fill="#ffc765"/>
-    <path d="M141 158c-2-8 5-11 7-19 1 6 7 10 5 17l5-6c3 9-10 16-17 8Z" fill="#ffe5a2"/>
-    <g stroke="#623b3e" strokeWidth="9" strokeLinecap="round">
-      <path d="m114 164 51 5m-35 1 47-13"/>
-    </g>
-    <path d="m116 163 23 3m1-1 26-7" stroke="#d18b60" strokeWidth="2.5" strokeLinecap="round"/>
-    <g fill="#f3c893"><path d="M55 43V27l8-1v17ZM222 42V21l8 1-1 20Z"/><path d="m64 41 1-11h7v12Z" fill="#db997d"/></g>
-    <path d="M58 24c-2-3 2-7 3-9 2 4 2 7-1 10Zm166-6c-2-3 2-7 3-9 2 4 2 7-1 10Z" fill="#ffdb8b"/>
-  </svg>
-}
 
-function RoomWindow() {
-  return <svg className="room-window" viewBox="0 0 120 144">
-    <path d="M13 128V63C13 30 32 10 60 10s47 19 47 51v67Z" fill="#895953"/>
-    <path d="M19 125V62c0-29 17-46 41-46s41 16 41 45v64Z" fill="#57677c"/>
-    <path d="M23 124V62c0-26 14-40 35-42-18 11-19 22-19 39v65Z" fill="#485b73"/>
-    <path d="M22 104 36 90l12 9 15-21 21 16 15-8v38H22Z" fill="#819299"/>
-    <path d="m68 41 2 5 5 2-5 2-2 6-2-6-5-2 5-2Z" fill="#f7db99"/>
-    <path d="M60 16v110m-41-62 82-1" fill="none" stroke="#c88a6a" strokeWidth="6"/>
-    <path d="m8 125 103-1 3 7-105 2Z" fill="#d69b77"/>
-  </svg>
-}
+const wallPaintings = [
+  { frame: 'gilt', image: 'winter-castle-cartoon.svg' },
+  { frame: 'oval', image: 'window-tabby-portrait-cartoon.svg' },
+  { frame: 'oak', image: 'red-poppies-cel.webp' },
+  { frame: 'panoramic', image: 'evening-train-cel.webp' },
+  { frame: 'octagonal', image: 'luna-moth-cel.webp' },
+  { frame: 'seascape', image: 'coastal-lighthouse-cel.webp' },
+  { frame: 'still-life', image: 'copper-teapot-cel.webp' },
+  { frame: 'violin', image: 'parlor-violin-cel.webp' },
+]
 
 function Room() {
-  return <div className="room-view">
-    <div className="room-floor" />
+  const room = useRef(null)
+  useSceneryVisibility(room, '.room-window, .room-hearth, .hearth-cat')
+  return <div className="room-view" ref={room}>
+    <div className="room-floor"><div className="window-floor-light"/></div>
+    <div className="room-gallery">
+      {wallPaintings.map(({ frame, image }) => <img key={frame} className={'painting-' + frame}
+        src={'/art/' + image} alt="" loading="lazy" decoding="async" draggable="false"/>)}
+    </div>
     <RoomWindow/>
+    <WindowSeat/>
     <Fireplace/>
+    <SleepingCat/>
   </div>
 }
 
