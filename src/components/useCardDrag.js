@@ -19,7 +19,7 @@ function pointerTarget(gesture, hit) {
     return status !== 'done' && status !== gesture.task.status ? { status, jump: true } : null;
   }
   const bounds = scroller.getBoundingClientRect();
-  if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) return null;
+  if (x < bounds.left || x > bounds.right || y < bounds.top + gesture.headerHeight || y > bounds.bottom) return null;
   if (overPaint(gesture.starFace, x, y)) return gesture.task.status === 'done' ? null : { status: 'done' };
   // Decorations, text, gaps between ornaments, and the side of the scene all
   // belong to their section. Resolve its precise pin position only on release.
@@ -198,6 +198,7 @@ export default function useCardDrag({ board, fields, tasks, locked, resolvePoint
       : getPosition(task.id);
     const gesture = {
       task, article, board: board.current, scroller, originalScroll: scroller.scrollTop,
+      headerHeight: parseFloat(getComputedStyle(scroller).scrollPaddingTop),
       regions, fields: fields.current, starFace: board.current.querySelector('[data-star-face]'),
       crownFaces: [...board.current.querySelectorAll('.star-foliage .tree-branch-face')], origin,
       listeners: new AbortController(), width: fromStar ? undefined : rect.width,

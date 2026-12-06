@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 325" width="512" height="325">
+  <title>Winter castle at dusk</title>
+  <defs>
+    <clipPath id="opening"><rect x="39" y="40" width="434" height="245" rx="1"/></clipPath>
+    <g id="corner" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 7q5-6 14-3 10 3 16 16-2-10 7-12 9-2 13 4-11-1-12 8-2 8-12 13
+        -7 3-11 11-4 7 2 12-9 1-12-7-3-9 5-16-11 2-11-7 0-6 6-8-6-5-5-11Z"
+        fill="#c78847" stroke="#56382f" stroke-width="2.7"/>
+      <path d="M8 8q9-2 18 14-10-4-14-9Zm7 18q7 0 12 4-12 3-14 12 0-8 5-12Z" fill="#f5cf7a"/>
+      <path d="M39 14q-1 12-10 16M12 50q-1-8 5-13" fill="none" stroke="#986037" stroke-width="2.8"/>
+    </g>
+  </defs>
+  <!-- Carved gilt frame: the same deep rectangular rebate and four leaf corners as the room gallery. -->
+  <g stroke-linejoin="round">
+    <rect x="4" y="4" width="504" height="317" rx="9" fill="#a56939" stroke="#4b332c" stroke-width="4"/>
+    <rect x="11" y="11" width="490" height="303" rx="5" fill="#c58b47" stroke="#e9b864" stroke-width="3.5"/>
+    <path d="M17 306V17h478l-8 7H25v272Z" fill="#e9b96a"/>
+    <path d="m17 306 9-9h459V25l10-8v289Z" fill="#9d663a"/>
+    <rect x="30" y="30" width="452" height="265" rx="2" fill="#604036" stroke="#805233" stroke-width="3"/>
+    <rect x="35" y="35" width="442" height="255" rx="2" fill="#855937" stroke="#f0bf73" stroke-width="3"/>
+  </g>
+  <g clip-path="url(#opening)">
+    <g transform="translate(39 40)" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0 0h434v245H0Z" fill="#4d5d89"/>
+      <path d="M0 97c67-13 109-8 155-16 73-12 98-4 145-15 44-11 90-15 134-17v91H0Z" fill="#847698"/>
+      <path d="M0 117c54-10 113-4 149-11 74-12 132-4 177-18 39-12 76-15 108-15v80H0Z" fill="#d3a296"/>
+      <g fill="none" stroke="#b0a2b7" stroke-width="2.2">
+        <path d="M11 74q24-5 48-4m277-31q19-5 39-5"/>
+      </g>
+      <g fill="#f4deae"><path d="m40 27 1.7 4.4 4.3 1.6-4.3 1.8L40 39l-1.6-4.2-4.4-1.8 4.4-1.6Z"/><circle cx="139" cy="16" r="1.7"/><circle cx="390" cy="15" r="1.5"/></g>
+      <path d="m-5 151 57-43 26 17 29-19 35 28 40-17 36 20 40-15 38 8 49-36 18 12 28-21 48 38v100H-5Z" fill="#646787"/>
+      <path d="m-5 166 63-39 25 15 27-9 44 23 51-13 33 9 41-12 43 9 49-29 29 11 40-19v99H-5Z" fill="#48556d"/>
+      <path d="M0 198q42-19 80-15 39-15 88-9 72-13 128 3 51-9 73 3 32-10 65-7v72H0Z" fill="#b9cbd3"/>
+
+      <!-- The lower gatehouse overlaps the keep and two unequal round towers. -->
+      <g stroke="#383541" stroke-width="3.1">
+        <path d="m164 57 111-12 20 9-1 113-130 9Z" fill="#9a8990"/>
+        <path d="m275 45 20 9-1 113-21-5Z" fill="#776c7c"/>
+        <path d="m158 45 13-2 .3 7 10-1v-9l15-2v8l12-1 .3-9 16-2v8l12-1v-9l16-2v8l12-1v-8l13-1 20 8-.3 16-21 4-111 13-8-7Z" fill="#ac9896"/>
+        <path d="m277 33 4 10 16 5V36l-20-8Z" fill="#897988" stroke="none"/>
+        <path d="m159 46 12-1m12-4 12-1m15-4 14-1m14-4 13-1m15-2 9-1 20 7" fill="none" stroke="#dfdce0" stroke-width="3.5"/>
+        <path d="m164 62 112-12 19 5" stroke-width="2" fill="none"/>
+        <path d="m180 75 13-1v26l-6-4-7 6Z" fill="#924952" stroke-width="2"/>
+        <path d="m85 93 44 1-1 92-43 10Z" fill="#a08b90"/>
+        <path d="m116 96 13-3-1 91-14 5Z" fill="#786c7a" stroke="none"/>
+        <path d="m81 85 9-12 34-4 12 13-4 13q-23 9-47 7Z" fill="#b39f9b"/>
+        <path d="M75 82q22-26 29-55 6 23 33 47l3 7q-32-5-61 9Z" fill="#3e5268"/>
+        <path d="m81 79 23-48q-1 23-9 38l11-4-5 7Z" fill="#79899c" stroke="none"/>
+        <path d="M78 82q16-8 29-8l4 3 5-4q13-1 22 4" stroke="#e4e3da" stroke-width="3.5" fill="none"/>
+        <path d="m302 122 45 .5-.5 61-44 6Z" fill="#a99899"/>
+        <path d="M333 124h13l-.5 58-12.5 2Z" fill="#827686" stroke="none"/>
+        <path d="m297 113 11-11 31-2 13 11-3 12q-24 7-47 6Z" fill="#b5a3a3"/>
+        <path d="M293 112q20-21 29-46 7 22 31 41l2 7q-33-4-59 5Z" fill="#46556c"/>
+        <path d="m299 110 23-39-8 31 12-5-6 7Z" fill="#8c98a6" stroke="none"/>
+        <path d="M296 113q14-6 23-7l5 3 3-3q13 0 24 4" fill="none" stroke="#e1e0d9" stroke-width="3.3"/>
+        <path d="m126 128 175-14 5 71q-95-3-180 20Z" fill="#a68c88"/>
+        <path d="m124 119 10-1 1 7 13-2v-8l14-1v8l15-2v-8l14-1v8l13-1v-8l15-1v8l16-1v-8l14-1v8l15-1v-8l15-1v8l13-1v-8l12-1 1 19-181 17Z" fill="#b59d97"/>
+        <path d="m125 120 9-1m15-3 11-1m18-2 12-1m15-2 13-1m18-1 11-1m18-1 13-1m15-1 11-1" fill="none" stroke="#e9e3d8" stroke-width="3.6"/>
+        <path d="M209 191v-23q1-14 18-25 17 9 18 22v21Z" fill="#61493e"/>
+        <path d="M205 193v-26q0-16 22-31 22 12 23 29v23" fill="none" stroke="#554348" stroke-width="4"/>
+        <path d="m220 160 .1 27m12-29v28m-20-9 29-3" fill="none" stroke="#a57350" stroke-width="2.4"/>
+      </g>
+      <g fill="#ffd375" stroke="#514047" stroke-width="2.7">
+        <path d="M206 98V84q0-7 6-10 6 3 6 9v14Z"/>
+        <path d="M227 96V79q0-7 7-11 6 4 6 10v17Z"/>
+        <path d="M249 94V79q0-6 5-9 6 3 6 8v15Z"/>
+        <path d="M98 132v-12q0-6 5-9 5 3 5 8v12Z"/>
+        <path d="M317 153v-9q0-6 5-8 4 3 4 7v9Z"/>
+        <path d="M150 162v-10q0-5 5-8 5 3 5 7v10Z"/>
+        <path d="M274 151v-9q0-4 5-7 4 2 5 6v9Z"/>
+      </g>
+      <g stroke="#735e66" fill="none" stroke-width="2">
+        <path d="m178 105 11-1m-12 5 7-.5m73-48 10-1m-105 115 13-1m-4 5 9-1m152-19 9-1m-250-18 8-.6"/>
+      </g>
+      <path d="M-5 206q46-19 88-14 18-13 42-10 21-9 39-4 16-5 36-1l7 13q-32-1-49 9
+        33-5 63-4 27 2 38 16l-36 34H-5Z" fill="#cbd8db"/>
+      <path d="M0 221q56-16 95-12 23-9 58-9-20 9-48 13 17-2 24 0-35 9-56 9-41 0-73 13Z" fill="#93a7b8"/>
+      <path d="M239 184q37-14 66-13 23-9 36-3 26-6 44 1 30-4 52 7v69H139
+        q19-18 53-20 32-3 60-13 18-6 5-11-9-5-26-5 17-5 8-12Z" fill="#dae3df"/>
+      <path d="M240 190q39-12 65-12 17-6 35-5-15 5-23 10 27-4 37-2-25 9-45 9-19-2-40 6Z
+        M194 242q35-18 80-19 33-6 66-3-45 3-58 10 34-3 50-2-30 8-63 9-42 2-54 8Z" fill="#a7bac7"/>
+
+      <!-- The foreground spruce uses the tree's swept tiers and a single snow shadow. -->
+      <g stroke="#2f3c4d" stroke-width="2.7">
+        <path d="m37 213 2-29h7l2 28Z" fill="#68524a"/>
+        <path d="M45 111q-3 19-17 28l10-1q-7 11-23 18 8 4 17 1-9 14-25 20 9 4 19 2-11 18-30 25
+          18 5 32 0l-4 5q12 1 21-4 16 5 30 1l-7-6q15 3 26-1-19-7-28-20l8 1q-14-11-19-23 7 2 13 0-14-8-18-20l7 3q-10-11-12-30Z" fill="#3c575a"/>
+        <path d="M44 115q-5 17-13 22l9-3-6 8q11-5 13-10l4 5Z
+          M30 150q-6 6-12 7l10 1-3 3q14-2 21-10l-2 6 9-4-5-8q-7 7-18 5Z
+          M24 173l-12 5q6 3 16-1l-4 5q17-5 25-14-10 5-17 5l4-5Z
+          M17 195l-14 7q13 2 28-3l-3 4q12-3 20-11-15 4-19 3l5-5Z" fill="#d8e1df" stroke="none"/>
+      </g>
+      <path d="M395 145q-5 18-15 24l9-1q-6 9-17 14 5 4 13 2-7 13-20 18 11 3 21 0l-3 4q14-4 17-7 12 4 23 1-14-9-19-19l8 1q-11-9-15-17l6 2Z" fill="#526868" stroke="#384854" stroke-width="2.4"/>
+      <path d="m392 158-8 10 8-2-3 5 9-6Zm-7 19-9 6q7 2 13-1l-2 4q8-3 13-8-8 2-10 1Z" fill="#d5dedf"/>
+    </g>
+  </g>
+  <g>
+    <use href="#corner"/>
+    <use href="#corner" transform="translate(512 0) scale(-1 1)"/>
+    <use href="#corner" transform="translate(512 325) scale(-1 -1)"/>
+    <use href="#corner" transform="translate(0 325) scale(1 -1)"/>
+  </g>
+</svg>

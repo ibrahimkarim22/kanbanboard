@@ -1,0 +1,34 @@
+.room-view {
+  --window-width: clamp(230px, 24vw, 440px);
+  --window-inset: clamp(2px, 2vw, 65px);
+}
+
+// The back edge sits directly under the glass. The foreground spreads a
+// little farther into the room and continues past the right edge of the floor.
+.window-floor-light {
+  --spread-left: min(calc(var(--floor-depth) * .88), calc(var(--window-width) * .52));
+  --spread-right: min(calc(var(--floor-depth) * .55), calc(var(--window-width) * .35));
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(var(--window-inset) + var(--window-width) * .08 - var(--spread-right));
+  width: calc(var(--window-width) * .84 + var(--spread-left) + var(--spread-right));
+  pointer-events: none;
+  mix-blend-mode: screen;
+  filter: blur(clamp(2px, .35vw, 6px));
+
+  &::before {
+    content: ''; position: absolute; inset: 0;
+    clip-path: polygon(var(--spread-left) 0, calc(100% - var(--spread-right)) 0, 100% 100%, 0 100%);
+    background: linear-gradient(to bottom,
+      #a6bfd42e, #aac6db60 18%, #a2bcd659 45%,
+      #93afcf32 56%, #9eb8d64a 64%, #97b3cd30 86%, #92abcb15);
+  }
+}
+
+@media (max-width: 760px) and (orientation: portrait), (max-width: 550px) {
+  .room-view {
+    --window-width: clamp(146px, 38vw, 258px);
+    --window-inset: 2%;
+  }
+}

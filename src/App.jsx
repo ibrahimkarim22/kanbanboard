@@ -33,6 +33,7 @@ function BoardWorkspace({ workspace, ambient, setAmbient, wake }) {
       <h1 className="sr-only" id="board-title" tabIndex={-1}>Your task tree</h1>
       <TreeGuide {...{ scene, tasks, visibleTasks, ready, travelTo, search, priority }}
         onFilter={(query, level) => { setSearch(query); setPriority(level) }} />
+      <span className="sr-only" role="status">{saving ? 'Saving…' : pending ? 'Unsaved change' : !ready ? 'Waiting to load' : user ? 'Synced to your account' : 'Saved on this device'}</span>
       <section className="tree-work-area" aria-labelledby="board-title">
         {error && <div className="save-alert" role="alert">
           <span>{error}</span>
@@ -40,20 +41,19 @@ function BoardWorkspace({ workspace, ambient, setAmbient, wake }) {
           {pending && !saving && <button onClick={workspace.discardPending}>Discard unsaved change</button>}
         </div>}
         {ready || tasks.length > 0
-          ? <TaskBoard tasks={tasks} visibleTasks={visibleTasks} recovery={workspace} onNewTask={newTask} wake={wake}
+          ? <TaskBoard tasks={tasks} visibleTasks={visibleTasks} recovery={workspace} onNewTask={newTask} wake={wake} ambient={ambient}
               onEditTask={task => setEditor({ task })} onMoveTask={workspace.moveTask}
-              onDeleteTask={workspace.deleteTask} disabled={locked} />
+              onDeleteTask={workspace.deleteTask} disabled={locked}>
+              <div className="floor-details">
+                <span className="floor-count">{complete} of {tasks.length} complete</span>
+                <small className="floor-credit">© {new Date().getFullYear()} Ibrahim Karim</small>
+                <button type="button" className="ambient-switch" role="switch" aria-checked={ambient} onClick={() => setAmbient(!ambient)}>
+                  <Icon name="sparkle" size={15} />Ambient effects<span className="toggle-track" aria-hidden="true"><i /></span>
+                </button>
+              </div>
+            </TaskBoard>
           : <div className="board-loading" role="status"><p>{error ? 'Your workspace is waiting for a successful load.' : 'Opening your tree…'}</p></div>}
       </section>
-      <footer className="workspace-footer">
-        <div className="saved-state">
-          <span>{complete} of {tasks.length} complete</span>
-          <span aria-live="polite">{saving ? 'Saving…' : pending ? 'Unsaved change' : !ready ? 'Waiting to load' : user ? 'Synced to your account' : 'Saved on this device'}</span>
-        </div>
-        <button type="button" className="ambient-switch" role="switch" aria-checked={ambient} onClick={() => setAmbient(!ambient)}>
-          <Icon name="sparkle" size={15} />Ambient effects<span className="toggle-track" aria-hidden="true"><i /></span>
-        </button>
-      </footer>
     </main>
     {editor && <TaskEditor recovery={workspace} currentTask={editor.task ? tasks.find(task => task.id === editor.task.id) : null} task={editor.task} status={editor.status} onClose={() => setEditor(null)}
       onSave={fields => editor.task ? workspace.editTask(editor.task.id, fields) : workspace.createTask(fields)} />}

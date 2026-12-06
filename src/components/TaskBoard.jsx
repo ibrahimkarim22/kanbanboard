@@ -8,19 +8,26 @@ import TreeCanopy, { TreeGifts } from './TreeCanopy.jsx';
 import BranchField from './BranchField.jsx';
 import { pixelsToPin, placePin } from './branchPlacement.js';
 import TreeEnvironment from './TreeEnvironment.jsx';
+import TreeRailway from './TreeRailway.jsx';
 import { ZoneLabel } from './TreeGuide.jsx';
 import useCardDrag from './useCardDrag.js';
+import useSceneryVisibility from './useSceneryVisibility.js';
 import { treeRegions, newlyCompleted, sameTaskContent } from './boardView.js';
 
 const activeRegions = treeRegions.filter(region => region.status !== 'done');
 
-function TreeZone({ status, visible, total, highlighted, children }) {
+function TreeZone({ status, visible, total, highlighted, ambient, children }) {
   const heading = 'heading-' + status;
   return <section id={'region-' + status} className={status === 'done' ? 'tree-zone' : 'tree-zone tree-region'}
     data-zone={status} data-status={status} data-drop-target={highlighted || undefined} aria-labelledby={heading} tabIndex={-1}>
     <TreeEnvironment status={status} />
+    {status === 'todo' && <TreeRailway ambient={ambient}/>}
+    {status === 'todo' && <div className="room-falloff" aria-hidden="true"/>}
     <ZoneLabel status={status} count={visible === total ? total : `${visible}/${total}`} />
     <div className="zone-tree">{children}</div>
+    {status === 'todo' && <div className="room-firelight" aria-hidden="true">
+      <div className="room-firelight-cast room-firelight-pulse"/>
+    </div>}
   </section>;
 }
 
@@ -56,8 +63,9 @@ function settleOrnament(board, id, from) {
   ], { duration: 185, easing: 'cubic-bezier(.18,.78,.32,1)' });
 }
 
-export default function TaskBoard({ tasks, visibleTasks = tasks, onNewTask, onEditTask, onMoveTask, onDeleteTask, disabled = false, recovery, wake }) {
+export default function TaskBoard({ tasks, visibleTasks = tasks, onNewTask, onEditTask, onMoveTask, onDeleteTask, disabled = false, recovery, wake, ambient, children }) {
   const board = useRef(null);
+  useSceneryVisibility(board, '#region-todo');
   const fields = useRef({});
   const crownBounds = useRef(null);
   const landing = useRef(null);
@@ -288,13 +296,14 @@ export default function TaskBoard({ tasks, visibleTasks = tasks, onNewTask, onEd
         const occupants = layout.regions[status];
         const visible = occupants.filter(task => matches.has(task.id)).length;
         const filtered = occupants.length !== visible;
-        return <TreeZone key={status} status={status} visible={visible} total={occupants.length} highlighted={target?.status === status}>
+        return <TreeZone key={status} status={status} visible={visible} total={occupants.length} highlighted={target?.status === status} ambient={ambient}>
           <BranchField registry={fields} tasks={occupants} positions={layout.byId} savingPin={preview ? inFlight.id : null}
             {...{ status, title, matches, dragged, deleting, locked, menu, onEditTask, openActions, drag }} />
           {!visible && <p className="region-empty">{filtered ? 'No matching tasks.' : empty}</p>}
           {status === 'todo' && <TreeGifts onNewTask={() => onNewTask('todo')} disabled={locked} />}
         </TreeZone>;
       })}
+      {children}
     </div>
     {drag.lift && createPortal(<div ref={drag.overlay} className="task-drag-overlay" data-drag-overlay="" style={{ width: drag.lift.width }} aria-hidden="true" inert>
       <TaskOrnament task={drag.lift.task} preview />

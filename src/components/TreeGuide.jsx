@@ -97,10 +97,11 @@ export default function TreeGuide({ scene, tasks, visibleTasks, ready, travelTo,
     const focus = match?.querySelector('.ornament-open, .completed-task-open') || region
     if (focusRegion) focus.focus({ preventScroll: true })
     const viewport = scene.current
-    const top = viewport.getBoundingClientRect().top
+    const mast = parseFloat(getComputedStyle(viewport).scrollPaddingTop)
+    const top = viewport.getBoundingClientRect().top + mast
     const locate = element => viewport.scrollTop + element.getBoundingClientRect().top - top
     let destination = locate(region)
-    if (match) destination = locate(match) - (viewport.clientHeight - match.offsetHeight) / 2
+    if (match) destination = locate(match) - (viewport.clientHeight - mast - match.offsetHeight) / 2
     travelTo(destination)
   }
 

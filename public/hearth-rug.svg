@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 108" preserveAspectRatio="none">
+  <defs>
+    <pattern id="fringe" width="10" height="7" patternUnits="userSpaceOnUse"><path d="m2 0-1 6" fill="none" stroke="#9d7451" stroke-width="2.4"/></pattern>
+    <pattern id="diamonds" width="36" height="10" patternUnits="userSpaceOnUse"><path d="m3 5 13-4 13 4-13 4Z" fill="#a27048"/><path d="m11 5 5-1.6L21 5l-5 1.6Z" fill="#662937"/></pattern>
+    <linearGradient id="light" x1="0" y1="0" x2="1" y2=".15"><stop stop-color="#e99c50" stop-opacity=".23"/><stop offset=".48" stop-color="#b25f46" stop-opacity=".08"/><stop offset="1" stop-color="#211a27" stop-opacity=".44"/></linearGradient>
+  </defs>
+  <path d="m107 10 694 1 88 87-884 2Z" fill="#231820" opacity=".64"/>
+  <path d="m15 94 866-1 8 9-886 1Z" fill="url(#fringe)"/>
+  <path d="m109 5 686 1 88 88-874 1Z" fill="#65273a" stroke="#472330" stroke-width="2"/>
+  <path d="m115 11 674 1 73 74-829 2Z" fill="none" stroke="#ac794b" stroke-width="2"/>
+  <path d="m130 21 648 1 52 53-755 2Z" fill="#742e3d" stroke="#9a6843" stroke-width="2"/>
+  <path d="m130 14 644 1 5 4-656-1ZM63 79l779-2 6 6-793 2Z" fill="url(#diamonds)"/>
+  <path d="m137 46 44-13 45 13-45 14Zm540-1 43-12 42 12-42 14Z" fill="none" stroke="#a56e47" stroke-width="2"/>
+  <path d="m169 46 12-4 12 4-12 4Zm539-1 12-4 12 4-12 4Z" fill="#ae794d"/>
+  <path d="m109 5 686 1 88 88-874 1Z" fill="url(#light)"/>
+</svg>

@@ -1,5 +1,5 @@
-.tree-stage {
-  --tree-ground-shadow: #27445c32;
+[data-zone='todo'] {
+  --gift-depth: clamp(120px, 12vw, 170px);
 }
 
 .tree-canopy-crown {
@@ -147,7 +147,7 @@
   inset: 0;
   pointer-events: none;
 }
-.tree-bough-ink {
+.tree-bough-ink, .tree-bulb-reflections {
   position: absolute;
   inset: 0;
   display: block;
@@ -173,7 +173,37 @@
   transform: translate(-50%, -50%);
   border-radius: 50%;
 }
-.tree-light-halo { opacity: .38; }
+.tree-bulb-fixture { display: var(--bulb-fixture-display, inline); }
+.tree-light-glass {
+  display: var(--bulb-glass-display, inline);
+  opacity: var(--bulb-glass-opacity, 1);
+}
+.tree-light-halo {
+  opacity: .64;
+  fill-opacity: var(--bulb-spill-strength, 1);
+  rx: var(--bulb-glow-x, 23px);
+  ry: var(--bulb-glow-y, 25px);
+  transform: translateY(var(--bulb-glow-offset, 0px));
+}
+.tree-needle-spill {
+  --bulb-fixture-display: none;
+  --bulb-glass-display: none;
+  --bulb-glow-x: 39px;
+  --bulb-glow-y: 78px;
+  --bulb-glow-offset: -17px;
+  --bulb-spill-strength: var(--branch-spill-strength, .41);
+}
+.tree-bulb-reflections {
+  // Coloured glass and its close halo stay visible in the unlit room. The
+  // wider reflection above each lamp falls on foliage below the near railway.
+  --bulb-fixture-display: none;
+  --bulb-glass-opacity: .8;
+  --bulb-spill-strength: .52;
+  --branch-spill-strength: 1;
+  z-index: 1;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
 .tree-starburst { opacity: 0; }
 .tree-boughs[data-lit='true'] .tree-interactive-glass .tree-light-halo,
 .tree-boughs:has(.tree-bauble:focus-visible) .tree-interactive-glass .tree-light-halo { opacity: .92; animation: none; }
@@ -183,7 +213,7 @@
 .tree-topper:is([data-hover], [aria-pressed='true']) .star-paper { filter: drop-shadow(0 0 14px #ffdb69bd); }
 .tree-canopy-crown[data-celebrating='true'] .tree-starburst { opacity: 1; }
 .tree-stage:has(.tree-canopy-crown:is([data-awake='true'], [data-celebrating='true']), .tree-topper[aria-pressed='true']) {
-  .tree-light-halo { opacity: .74; fill-opacity: 1; animation: none; }
+  .tree-light-halo { opacity: 1; fill-opacity: var(--bulb-spill-strength, 1); animation: none; }
   [data-bulb-resting] .tree-light-glass { filter: none; }
 }
 .task-board[data-lifting] :is(.tree-bauble, .tree-gift-add) { pointer-events: none; }
@@ -197,56 +227,106 @@
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  height: clamp(120px, 12vw, 170px);
+  height: var(--gift-depth);
   scroll-margin-bottom: 8px;
 }
 .tree-foot {
   position: absolute;
   z-index: -4;
-  inset: 0;
+  inset: -86px 0 auto;
   width: 100%;
-  height: 100%;
+  // Land the wood and its contact shadow together on the woven center of the rug.
+  height: calc(100% + 86px + var(--floor-apron) - var(--floorboards-depth) + var(--rug-top) + var(--rug-depth) * .60);
   overflow: visible;
   pointer-events: none;
 }
 .gift-pile {
+  // Place every parcel against the same rug baseline. The drawings share
+  // one grid cell so their painted edges can overlap as the pile scales.
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--floorboards-depth) - var(--floor-apron) - var(--rug-top) - var(--rug-depth) * .60);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: end;
-  width: min(97%, 680px);
-  margin-bottom: 2px;
+  width: min(92%, 770px);
+  margin-inline: auto;
   pointer-events: none;
+  @media (max-width: 460px) {
+    // Leave the cat its pocket of floor beside the station.
+    width: calc(100% - 74px);
+    margin-inline-end: 8px;
+  }
 }
 .gift-cluster {
   display: block;
-  width: 100%;
-  align-self: end;
-  margin-bottom: 3px;
+  grid-area: 1 / 1;
   pointer-events: none;
+  &[data-placement='left'] {
+    width: 30%;
+    justify-self: start;
+    translate: 0 9px;
+    z-index: 3;
+  }
+  &[data-placement='center'] {
+    width: 45%;
+    justify-self: start;
+    margin-inline-start: 27%;
+    translate: 0 17px;
+  }
+  &[data-placement='right'] {
+    width: 32%;
+    justify-self: end;
+    translate: 0 14px;
+  }
+}
+.wrapped-gift {
+  --paper-ink: color-mix(in srgb, #291b27 80%, var(--paper));
+  --paper-shadow: color-mix(in srgb, var(--paper) 69%, #482736);
+  --paper-light: color-mix(in srgb, var(--paper) 70%, #fff0c7);
+  --ribbon-ink: color-mix(in srgb, var(--ribbon) 38%, #3c2430);
+  --ribbon-shadow: color-mix(in srgb, var(--ribbon) 58%, #5b3137);
+  --ribbon-light: color-mix(in srgb, var(--ribbon) 50%, #fff4cd);
 }
 .tree-gift-add {
-  width: clamp(124px, 21vw, 202px);
+  grid-area: 1 / 1;
+  justify-self: end;
+  width: clamp(96px, 23%, 176px);
+  margin-inline-end: 17%;
+  min-height: 44px;
+  position: relative;
+  z-index: 1;
+  translate: 0 29px;
   padding: 0;
   line-height: 1;
   border-radius: 12px;
-  pointer-events: auto;
+  pointer-events: none;
+  @media (max-width: 390px) {
+    // Step forward just enough for the label to clear the diagonal rail.
+    translate: 0 clamp(29px, calc(138px - 28vw), 49px);
+  }
   &:disabled { opacity: .65; cursor: default; }
 }
+.task-board[data-lifting] .main-parcel * { pointer-events: none; }
 .main-parcel {
   position: relative;
   display: block;
   transform-origin: 50% 95%;
+  // Only the painted parcel and lettering take pointer input. The native
+  // button still owns keyboard focus when the surrounding boxes overlap it.
+  .wrapped-gift > g { pointer-events: visiblePainted; }
   svg { display: block; width: 100%; }
   .gift-label {
+    pointer-events: auto;
     position: absolute;
-    inset: 45% 6% 10% 32%;
+    inset: 52% 13% 9% 31%;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: .25em;
     transform: rotate(-2deg);
     color: #401e2c;
-    font: 700 clamp(.87rem, 1.6vw, 1.28rem)/1 var(--body-font, system-ui, sans-serif);
+    font: 700 clamp(.77rem, 1.6vw, 1.28rem)/1 var(--body-font, system-ui, sans-serif);
     letter-spacing: -.035em;
     white-space: nowrap;
   }
@@ -265,6 +345,7 @@
     [data-bulb-resting] .tree-light-halo { fill-opacity: 0; }
     .tree-light-halo[data-twinkle] {
       animation: bulb-glow var(--glow-period) ease-in-out var(--glow-delay) infinite;
+      animation-play-state: var(--scenery-play-state, running);
     }
     .tree-canopy-crown[data-celebrating='true'] .tree-starburst { animation: topper-pop .75s ease-out both; }
     .tree-topper[data-hover] .tree-starburst { animation: topper-ready .9s ease-in-out infinite alternate; transform-origin: center; }
@@ -296,18 +377,17 @@
 [data-ambient='off'] .candy-cane-rain { display: none; }
 @media (prefers-reduced-motion: reduce) { .candy-cane-rain { display: none; } }
 @keyframes bulb-glow {
-  0%, 46%, 100% { opacity: .28; }
-  70% { opacity: .98; }
+  0%, 46%, 100% { opacity: .52; }
+  70% { opacity: .88; }
 }
 @keyframes topper-pop {
   0% { opacity: .2; transform: scale(.65) rotate(-4deg); }
   38% { opacity: 1; }
   100% { opacity: 0; transform: scale(1.24) rotate(2deg); }
 }
-[data-theme='day'] .tree-stage { --tree-ground-shadow: #496c8029; }
 @media (max-width: 600px) {
   .tree-canopy-crown { padding: 12px 6px var(--crown-needles); }
   .candy-cane-rain i:nth-child(n+9) { display: none; }
-  .tree-gifts { height: 114px; }
+  [data-zone='todo'] { --gift-depth: 114px; }
   .tree-bauble { width: 46px; height: 46px; }
 }

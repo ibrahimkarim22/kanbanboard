@@ -10,16 +10,20 @@
   width: 100vw;
   --zone-marker-height: 112px;
   --bough-width: min(76%, 1480px);
+  --floor-foreground: calc(max(56px, 3.75rem) + env(safe-area-inset-bottom));
 }
 .tree-zone {
   position: relative;
   &:focus-visible { outline: none; .zone-label h2 { outline: 3px solid var(--focus); outline-offset: 4px; } }
 }
+.tree-zone[data-zone='done'] { padding-top: var(--mast-height); }
 .zone-tree { position: relative; }
 .tree-region > .zone-tree { width: var(--bough-width); margin-inline: auto; }
 .tree-zone[data-zone='todo'] {
   --floor-apron: clamp(50px, 6vw, 84px);
   padding-bottom: var(--floor-apron);
+  // Leave a strip of floor between the station and the low track for the sleeping cat.
+  @media (max-width: 760px) { --floor-apron: 112px; }
 }
 .tree-region {
   position: relative; text-align: center;
