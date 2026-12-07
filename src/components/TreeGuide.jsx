@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { filterTasks } from '../boardFilters.js'
-import { treeRegions } from './boardView.js'
+import { centeredSceneOffset, treeRegions } from './boardView.js'
 import Dialog from './Dialog.jsx'
 import Icon from './Icon.jsx'
 
@@ -100,10 +100,9 @@ export default function TreeGuide({ scene, tasks, visibleTasks, ready, travelTo,
     if (focusRegion) focus.focus({ preventScroll: true })
     const viewport = scene.current
     const mast = parseFloat(getComputedStyle(viewport).scrollPaddingTop)
-    const top = viewport.getBoundingClientRect().top + mast
-    const locate = element => viewport.scrollTop + element.getBoundingClientRect().top - top
-    let destination = locate(region)
-    if (match) destination = locate(match) - (viewport.clientHeight - mast - match.offsetHeight) / 2
+    const target = match || (status === 'done' && region.querySelector('[data-star-face]'))
+    const destination = target ? centeredSceneOffset(viewport, target)
+      : viewport.scrollTop + region.getBoundingClientRect().top - viewport.getBoundingClientRect().top - mast
     travelTo(destination)
   }
 

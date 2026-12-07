@@ -8,19 +8,22 @@ import TreeCanopy, { TreeGifts } from './TreeCanopy.jsx';
 import BranchField from './BranchField.jsx';
 import { pixelsToPin, placePin } from './branchPlacement.js';
 import TreeEnvironment from './TreeEnvironment.jsx';
+import OutdoorSnow from './OutdoorSnow.jsx';
+import OutdoorSky from './OutdoorSky.jsx';
 import TreeRailway from './TreeRailway.jsx';
 import { ZoneLabel } from './TreeGuide.jsx';
 import useCardDrag from './useCardDrag.js';
 import useSceneryVisibility from './useSceneryVisibility.js';
 import { treeRegions, newlyCompleted, sameTaskContent } from './boardView.js';
 
-const activeRegions = treeRegions.filter(region => region.status !== 'done');
+const cityRegion = treeRegions.find(region => region.status === 'progress');
+const roomRegion = treeRegions.find(region => region.status === 'todo');
 
 function TreeZone({ status, visible, total, highlighted, ambient, children }) {
   const heading = 'heading-' + status;
   return <section id={'region-' + status} className={status === 'done' ? 'tree-zone' : 'tree-zone tree-region'}
     data-zone={status} data-status={status} data-drop-target={highlighted || undefined} aria-labelledby={heading} tabIndex={-1}>
-    <TreeEnvironment status={status} />
+    {status !== 'done' && <TreeEnvironment status={status} />}
     {status === 'todo' && <TreeRailway ambient={ambient}/>}
     {status === 'todo' && <div className="room-falloff" aria-hidden="true"/>}
     <ZoneLabel status={status} count={visible === total ? total : `${visible}/${total}`} />
@@ -281,28 +284,34 @@ export default function TaskBoard({ tasks, visibleTasks = tasks, onNewTask, onEd
   const dragged = drag.lift?.task.id;
   const target = drag.lift?.target;
 
+  function renderActiveRegion({ status, title, empty }) {
+    const occupants = layout.regions[status];
+    const visible = occupants.filter(task => matches.has(task.id)).length;
+    return <TreeZone status={status} visible={visible} total={occupants.length} highlighted={target?.status === status} ambient={ambient}>
+      <BranchField registry={fields} tasks={occupants} positions={layout.byId} savingPin={preview ? inFlight.id : null}
+        {...{ status, title, matches, dragged, deleting, locked, menu, onEditTask, openActions, drag }} />
+      {!visible && <p className="region-empty">{occupants.length ? 'No matching tasks.' : empty}</p>}
+      {status === 'todo' && <TreeGifts onNewTask={() => onNewTask('todo')} disabled={locked} />}
+    </TreeZone>;
+  }
+
   return <div className="task-board" ref={board} data-lifting={drag.lift ? true : undefined} data-drag-region={target?.status} tabIndex={-1}>
     <span className="sr-only" id="task-drag-instructions">Drag anywhere in an active level to hang an ornament, or onto the gold star to complete it. Press Space to pick up a completed name or an ornament cap. Up and Down change levels. Shift and the arrow keys adjust the pin position. Press Space or Enter to drop, or Escape to cancel.</span>
     <div className="tree-stage">
-      <TreeZone status="done" visible={completedTasks.length} total={layout.regions.done.length}>
-        <TreeCanopy wake={wake} celebrating={celebrating} completedTasks={completedTasks}
-          totalCompleted={layout.regions.done.length} highlighted={target?.status === 'done' && drag.lift?.task.status !== 'done'}
-          draggedId={dragged}
-          onPointerDown={drag.pointerDown} onPickUp={drag.pickUp}
-          disabled={locked} onEditTask={onEditTask} menuId={menu?.id}
-          onActions={openActions} />
-      </TreeZone>
-      {activeRegions.map(({ status, title, empty }) => {
-        const occupants = layout.regions[status];
-        const visible = occupants.filter(task => matches.has(task.id)).length;
-        const filtered = occupants.length !== visible;
-        return <TreeZone key={status} status={status} visible={visible} total={occupants.length} highlighted={target?.status === status} ambient={ambient}>
-          <BranchField registry={fields} tasks={occupants} positions={layout.byId} savingPin={preview ? inFlight.id : null}
-            {...{ status, title, matches, dragged, deleting, locked, menu, onEditTask, openActions, drag }} />
-          {!visible && <p className="region-empty">{filtered ? 'No matching tasks.' : empty}</p>}
-          {status === 'todo' && <TreeGifts onNewTask={() => onNewTask('todo')} disabled={locked} />}
-        </TreeZone>;
-      })}
+      <div className="outdoor-zones">
+        <OutdoorSky />
+        <TreeZone status="done" visible={completedTasks.length} total={layout.regions.done.length}>
+          <TreeCanopy wake={wake} celebrating={celebrating} completedTasks={completedTasks}
+            totalCompleted={layout.regions.done.length} highlighted={target?.status === 'done' && drag.lift?.task.status !== 'done'}
+            draggedId={dragged}
+            onPointerDown={drag.pointerDown} onPickUp={drag.pickUp}
+            disabled={locked} onEditTask={onEditTask} menuId={menu?.id}
+            onActions={openActions} />
+        </TreeZone>
+        {renderActiveRegion(cityRegion)}
+        <OutdoorSnow ambient={ambient} />
+      </div>
+      {renderActiveRegion(roomRegion)}
       {children}
     </div>
     {drag.lift && createPortal(<div ref={drag.overlay} className="task-drag-overlay" data-drag-overlay="" style={{ width: drag.lift.width }} aria-hidden="true" inert>

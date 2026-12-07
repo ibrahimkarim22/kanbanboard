@@ -7,6 +7,26 @@
   pointer-events: none;
 }
 .railway-back { z-index: -6; }
+.railway-drawing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+// Leave the room-sized track painting cached while the small sprites move.
+.tree-railway [data-car], .steam-puff {
+  position: absolute;
+  display: block;
+  transform-box: border-box;
+  will-change: transform;
+}
+.steam-puff {
+  // Paint the cloud at 2x so the expanded end of the plume stays crisp.
+  left: -36px;
+  top: -32px;
+  transform-origin: 36px 32px;
+  will-change: transform, opacity;
+}
 // The elevated rails and their vehicles cross in front of the hanging tasks
 // (1). The nearest presents on the left of the rug sit one step closer (3).
 .railway-front {
@@ -27,5 +47,5 @@
 .tree-railway [data-car][visibility="hidden"], .steam-puff[visibility="hidden"] { display: none; }
 .railway-exhaust { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-ambient='on'] .railway-exhaust { display: inline; }
+  [data-ambient='on'] .railway-exhaust { display: contents; }
 }

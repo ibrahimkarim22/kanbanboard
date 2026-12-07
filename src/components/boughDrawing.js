@@ -3,7 +3,7 @@ import { boughProfile, wrapCord } from './boughSurface.js'
 export const tones = ['red', 'blue', 'yellow']
 
 export function boughLayers({ width, height, start, end, order, markerHeight }) {
-  const count = order === 0 ? 1 : Math.min(19, Math.max(2, Math.ceil(height / 260)))
+  const count = order === 0 ? Math.min(4, Math.max(1, Math.round(height / 175))) : Math.min(19, Math.max(2, Math.ceil(height / 260)))
   const row = height / count
   const overlap = Math.min(88, Math.max(44, row * .45))
   const layers = Array.from({ length: count }, (_, index) => {
@@ -15,7 +15,8 @@ export function boughLayers({ width, height, start, end, order, markerHeight }) 
     const reach = start + (end - start) * (index + 1) / count
     // Only the narrow center of the next branch reaches into the mobile
     // label band. Its shoulders open below the skyline and the fireplace.
-    let neck = first ? 0 : underMarker ? .13 : (start + (end - start) * index / count) * .77 / reach
+    const previousReach = start + (end - start) * index / count
+    let neck = first ? 0 : underMarker ? .13 : previousReach * (order === 0 ? .60 : .77) / reach
     if (underCrown) {
       // Tuck the whole neck behind the crown, above the notches in its hem.
       top = underMarker ? -44 : -72
@@ -29,7 +30,12 @@ export function boughLayers({ width, height, start, end, order, markerHeight }) 
 
 // Each tie is [across, down, sag to the next tie], in fractions of one bough.
 // High interior ties take the continuous cord behind the paper tier above it.
-const crownCord = [[-.05, .72, .17], [.64, .49, .10], [1.05, .30]]
+const crownCords = [
+  [[-.05, .72, .17], [.64, .49, .10], [1.05, .30]],
+  [[-.04, .34, .23], [1.05, .63]],
+  [[-.04, .71, .17], [.56, .34, .20], [1.04, .52]],
+  [[-.05, .46, .32], [1.05, .30]],
+]
 const cityCords = [
   [[-.06, .28, .27], [1.04, .61]],
   [[-.04, .68, .23], [.56, .10, .21], [1.04, .54]],
@@ -80,8 +86,8 @@ function socketPositions(point, stops, pitch) {
 
 export function dressBough(sheet, index, region, unit) {
   const variation = index + region.order * 3
-  const routes = region.order === 1 ? cityCords : roomCords
-  const ties = region.order === 0 ? crownCord : routes[index % routes.length]
+  const routes = [crownCords, cityCords, roomCords][region.order]
+  const ties = routes[index % routes.length]
   const { x, y, width, height } = sheet
   const start = ties[0][0], end = ties.at(-1)[0]
   const spans = ties.slice(1).map(([right, rightY], i) => {

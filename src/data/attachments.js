@@ -8,8 +8,8 @@ const validLegacySlot = slot => Number.isSafeInteger(slot) && slot >= 0
 
 function nearestDistance(point, occupied) {
   let closest = Infinity
-  // The fixed crown is about a fifth of the regular branch field's height.
-  // New positions use that physical distance when looking for open space.
+  // Retain the original spacing weights for suggested pins across screen sizes.
+  // Rendering maps the saved coordinates onto the current crown and branch field.
   const fieldY = y => y < 0 ? y * .2 : y
   for (const other of occupied) {
     const dx = point.x - other.x

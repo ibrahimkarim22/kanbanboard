@@ -3,13 +3,11 @@
 }
 
 .tree-canopy-crown {
-  --crown-needles: clamp(210px, 23vw, 300px);
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  min-height: clamp(268px, 28vw, 405px);
   padding: 22px 8px var(--crown-needles);
   pointer-events: none;
 }
@@ -59,12 +57,11 @@
     &:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
   }
 }
-.star-display[data-tip-above] .star-tip {
-  --note-width: 202px;
-  position: relative;
-  inset: auto;
-  align-self: flex-end;
-  margin: 0 max(8px, calc(50% - 166px)) 10px 0;
+.star-display[data-tip-below] .star-tip {
+  --note-width: clamp(156px, 43vw, 202px);
+  // The branches meet the star at 78% of its height. Clear both lower points.
+  top: calc(100% / .78 + 12px);
+  left: min(calc(50% + var(--star-half)), calc(100% - var(--note-width) - 8px));
 }
 .star-shell {
   position: relative; flex: none; width: 100%; container-type: inline-size;
@@ -387,6 +384,12 @@
 }
 @media (max-width: 600px) {
   .tree-canopy-crown { padding: 12px 6px var(--crown-needles); }
+  .star-display[data-tip-below] .star-tip {
+    --note-width: clamp(106px, 31vw, 154px);
+    left: auto; right: 2px;
+    padding: 28px 10px 10px;
+    p { font-size: .86rem; }
+  }
   .candy-cane-rain i:nth-child(n+9) { display: none; }
   [data-zone='todo'] { --gift-depth: 114px; }
   .tree-bauble { width: 46px; height: 46px; }

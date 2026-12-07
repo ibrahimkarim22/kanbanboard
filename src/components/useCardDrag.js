@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { nextTreeTarget } from '../data/attachments.js';
-import { treeRegions } from './boardView.js';
+import { centeredSceneOffset, treeRegions } from './boardView.js';
 import { pinToPixels, pixelsToPin } from './branchPlacement.js';
 
 function overPaint(face, x, y) {
@@ -244,13 +244,9 @@ export default function useCardDrag({ board, fields, tasks, locked, resolvePoint
       onStarShortcut = onStep;
       clearTimeout(starTimer);
       if (onStep) starTimer = setTimeout(() => {
-        const crown = gesture.starFace?.closest('#region-done');
-        if (!crown) return;
+        if (!gesture.starFace) return;
         const scene = gesture.scroller;
-        const star = gesture.starFace.getBoundingClientRect();
-        const destination = star.height > scene.clientHeight
-          ? star.top + star.height * .45 - scene.clientHeight / 2 : crown.getBoundingClientRect().top;
-        scene.scrollTo({ top: scene.scrollTop + destination - scene.getBoundingClientRect().top,
+        scene.scrollTo({ top: centeredSceneOffset(scene, gesture.starFace),
           behavior: gesture.motion ? 'smooth' : 'instant' });
       }, 500);
     }

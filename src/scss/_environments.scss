@@ -13,96 +13,131 @@
   svg { position: absolute; display: block; height: auto; }
 }
 
-.environment-done {
-  --outer-space: #1b2343;
-  --violet-sky: #2d3056;
-  --atmosphere: #414d73;
-  background:
-    radial-gradient(ellipse at 76% 18%, #68507b36, transparent 46%),
-    linear-gradient(var(--outer-space), var(--violet-sky) 67%, var(--atmosphere));
-  &::before {
-    content: ''; position: absolute; inset: 0;
-    background: url('/winter-stars.svg') 33% 7px / 620px 312px repeat;
-    mask-image: linear-gradient(black 77%, transparent);
-  }
-}
-.sky-constellation { width: clamp(92px, 14vw, 218px); left: 33%; top: 14%; opacity: .67; }
-.sky-moon { width: clamp(103px, 12vw, 178px); right: 4%; top: calc(var(--mast-height) + clamp(18px, 9%, 85px)); }
-
 .environment-progress {
-  --city-transition: #414d73;
-  background: #060606;
-  // The sky blends at the section boundary while the balcony stays in view.
-  &::after {
-    content: ''; position: absolute; inset: 0 0 auto; height: clamp(32px, 5vh, 60px);
-    background: linear-gradient(var(--city-transition), transparent);
-  }
+  // The snowy roof on the right rises above the city's scroll boundary.
+  overflow: visible;
+  clip-path: inset(-100vh 0 0);
 }
 .city-view {
   position: sticky; top: 0; display: block;
-  height: min(100%, 100svh); overflow: clip;
-  &::after {
-    content: ''; position: absolute; inset: 0;
-    background: radial-gradient(ellipse at top left, #11111140, transparent 48%);
+  height: min(100%, 100svh);
+}
+.outdoor-zones { position: relative; }
+.outdoor-sky {
+  position: absolute; inset: 0; z-index: -11;
+  pointer-events: none; background-color: var(--outdoor-sky);
+}
+.cloud-camera {
+  position: sticky; top: 0; height: min(100%, 100lvh);
+  overflow: clip; container-type: size;
+  background:
+    radial-gradient(ellipse at var(--moon-x) 17%, #72778700 4%, #41475966 48%, #30364999 92%),
+    linear-gradient(161deg, #4a4e60, #626779 43%, #414557 88%);
+}
+.cloud-depth {
+  position: absolute; inset: 0;
+  img {
+    position: absolute; height: auto; max-width: none; translate: -50% -50%;
+    width: calc(var(--bank-width) * max(1cqw, .9cqh));
   }
 }
-.city-snow {
-  position: absolute; inset: 0; overflow: clip;
-  &::before, &::after {
-    content: ''; position: absolute; inset: 0 -12px calc(-1 * var(--snow-step));
-    background-size: var(--snow-width) var(--snow-step);
-  }
-  &::before {
-    --snow-width: 283px; --snow-step: 217px; --snow-drift: 5px; --snow-period: 14s;
-    background-image:
-      radial-gradient(circle at 4% 28%, #dceafb88 .6px, transparent 1.35px),
-      radial-gradient(circle at 27% 13%, #eef4ff6b .8px, transparent 1.5px),
-      radial-gradient(circle at 61% 19%, #dceafb80 .5px, transparent 1.4px),
-      radial-gradient(circle at 87% 46%, #eef4ff7a .7px, transparent 1.45px),
-      radial-gradient(circle at 43% 61%, #e4eefc96 .85px, transparent 1.6px),
-      radial-gradient(circle at 17% 85%, #eef4ff70 .6px, transparent 1.4px),
-      radial-gradient(circle at 73% 93%, #e4eefc77 .5px, transparent 1.3px);
-  }
-  &::after {
-    --snow-width: 359px; --snow-step: 263px; --snow-drift: -10px; --snow-period: 9s;
-    background-image:
-      radial-gradient(ellipse 1.8px 2.3px at 19% 17%, #f7faffb3 40%, transparent),
-      radial-gradient(circle at 67% 36%, #fff9e7aa 1px, transparent 2px),
-      radial-gradient(ellipse 2px 1.7px at 34% 71%, #f2f6ffb0 45%, transparent),
-      radial-gradient(circle at 92% 88%, #f6faff8c 1px, transparent 1.9px);
-  }
+.cloud-distant { opacity: .44; }
+.cloud-moonlit {
+  opacity: .58;
+  img { width: calc(var(--bank-width) * max(1cqw, .57cqh)); }
 }
-@media (prefers-reduced-motion: no-preference) {
-  [data-ambient='on'] .city-snow {
-    &::before, &::after {
-      animation: city-snow-fall var(--snow-period) -3s linear infinite;
-      animation-play-state: var(--scenery-play-state, running);
-    }
-  }
+.cloud-middle { opacity: .78; }
+.cloud-near { opacity: .94; }
+.outdoor-snow-aperture {
+  position: absolute; inset: 0; z-index: 4; clip-path: inset(0); pointer-events: none;
 }
-// Falling one tile height makes the loop seamless at every viewport size.
-@keyframes city-snow-fall {
-  from { transform: translateY(calc(-1 * var(--snow-step))); }
-  50% { transform: translate(var(--snow-drift), calc(-.5 * var(--snow-step))); }
-  to { transform: translateY(0); }
+.outdoor-snow-camera {
+  // The field starts at the crown. Its city portion sticks and releases
+  // at the same points as .city-view, all the way to the room ceiling.
+  position: sticky; top: calc(0px - var(--snow-sky-height, 0px));
+  height: min(100%, calc(var(--snow-sky-height, 0px) + 100svh));
+}
+.outdoor-snow {
+  // Match the city painting's overscan as the artwork drifts by up to 5px.
+  position: absolute; inset: -6px 0;
+  contain: strict; overflow: clip; pointer-events: none;
+  // Display the bitmap at its pixel density while a viewport resize is pending.
+  canvas { display: block; transform-origin: 0 0; scale: var(--snow-bitmap-scale, 1); }
 }
 .city-framing {
   --city-art-ratio: calc(1536 / 1024);
-  --city-focus-x: 66%; --city-focus-y: 58%;
+  --city-focus-x: 66%; --city-focus-y: .58;
+  // Last usable row above the foreground balcony railing in each painting.
+  --city-bottom-cut: 85.5%;
   position: absolute; inset: -6px 0 auto;
   width: 100%; height: calc(100% + 12px); container-type: size;
 }
 .city-panorama {
   position: absolute; inset: 0; width: 100%; height: 100%; max-width: none;
-  object-fit: cover; object-position: var(--city-focus-x) var(--city-focus-y);
+  object-fit: fill;
   filter: saturate(.8);
+  clip-path: inset(0 0 calc(100% - var(--city-bottom-cut)));
+  mask: url('/art/city-skyline-wide.svg') center / 100% 100% no-repeat;
 }
 // Share the picture's crop and parallax so details stay on their painted marks.
 .city-art-overlay {
   position: absolute; pointer-events: none; container-type: size;
   width: max(100cqw, calc(100cqh * var(--city-art-ratio))); aspect-ratio: var(--city-art-ratio);
-  left: var(--city-focus-x); top: var(--city-focus-y);
-  transform: translate(calc(-1 * var(--city-focus-x)), calc(-1 * var(--city-focus-y)));
+  left: var(--city-focus-x); top: 0;
+  // Keep the existing crop wherever it already clears the rail. Otherwise
+  // move the whole painting and its window and sign overlays together.
+  --focused-top: calc((100cqh - 100%) * var(--city-focus-y));
+  --ledge-free-top: calc(max(100cqh, 100lvh + 12px) - var(--city-bottom-cut));
+  transform: translate(calc(-1 * var(--city-focus-x)), max(var(--focused-top), var(--ledge-free-top)));
+}
+@media (aspect-ratio > 1/1) {
+  // Stop the top crop growing indefinitely on panoramic displays. Everything
+  // painted onto the city (including the view from the room) shares this frame.
+  .city-art-overlay { height: clamp(100cqh, 66.6667cqw, calc(100cqh + 256px)); }
+}
+.city-rooftop-sleigh {
+  // Park the prow off the left edge. The painted cornice in front of the
+  // sleigh hides its runners and leaves the parcels above the snow.
+  position: absolute;
+  left: calc(-273 / 1536 * 100%);
+  top: calc(100% * 98 / 1024 - 100cqw * 173 / 1536);
+  width: calc(468 / 1536 * 100%);
+  height: auto; max-width: none;
+  transform-origin: top left; rotate: 5deg;
+  filter: brightness(.81) saturate(.78);
+}
+// The roof paintings include 100 native pixels of overlap with the panorama.
+// Their feathered lower edges follow its snowy cornices and dark brickwork.
+.city-roofline {
+  position: absolute; left: 0; top: calc(-270 / 1024 * 100%);
+  width: 100%; height: calc(370 / 1024 * 100%);
+  clip-path: inset(0 0 0 50%);
+  img { display: block; width: 100%; height: 100%; filter: saturate(.8); }
+}
+.gm-roof-beacon {
+  // The base sits on the crown of the tallest Renaissance Center tower.
+  position: absolute;
+  left: calc(100% * 1240 / 1536); top: calc(100% * 308 / 1024);
+  width: clamp(1px, .13cqw, 2.5px); height: clamp(2.5px, .28cqw, 5px);
+  translate: -50% -100%;
+  background: #55515a;
+  &::after {
+    content: ''; position: absolute; left: 50%; top: 0; translate: -50% -50%;
+    width: clamp(2.5px, .27cqw, 4.5px); aspect-ratio: 1; border-radius: 50%;
+    background: #ffac91;
+    box-shadow: 0 0 2px 1px #ff453b, 0 0 5px 2px #fa322b96;
+    opacity: .45;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-ambient='on'] .gm-roof-beacon::after {
+    animation: tower-beacon-flash 2.4s ease-in-out infinite;
+    animation-play-state: var(--scenery-play-state, running);
+  }
+}
+@keyframes tower-beacon-flash {
+  0%, 26%, 100% { opacity: .07; }
+  8%, 13% { opacity: 1; }
 }
 .city-art-overlay > .fox-sign-lights {
   // The same facade is painted at different scales in the two city illustrations.
@@ -110,7 +145,14 @@
   width: calc(100% * 58 * .8208 / 1536); height: calc(100% * 160 * .89423 / 1024);
 }
 @media (max-aspect-ratio: 1/1) {
-  .city-framing { --city-art-ratio: calc(862 / 1824); --city-focus-x: 72%; --city-focus-y: 25%; }
+  .city-framing { --city-art-ratio: calc(862 / 1824); --city-focus-x: 72%; --city-focus-y: .25; --city-bottom-cut: 82.5%; }
+  .city-panorama { mask-image: url('/art/city-skyline-portrait.svg'); }
+  .city-roofline { top: calc(-340 / 1824 * 100%); height: calc(440 / 1824 * 100%); }
+  .city-rooftop-sleigh {
+    left: calc(-142 / 862 * 100%); top: calc(478 / 1824 * 100%);
+    width: calc(265 / 862 * 100%); rotate: 4deg;
+  }
+  .gm-roof-beacon { left: calc(100% * 750 / 862); top: calc(100% * 376 / 1824); }
   .city-art-overlay > .fox-sign-lights {
     left: calc(100% * 700 / 862); top: calc(100% * 690 / 1824);
     width: calc(100% * 58 / 862); height: calc(100% * 160 / 1824);
@@ -122,7 +164,6 @@
 }
 @media (max-width: 600px) and (max-aspect-ratio: 7/16) {
   // On tall phones, keep the apartment window and the theatre in the narrow street view.
-  .city-panorama { object-fit: fill; }
   .city-art-overlay { width: 100%; height: 100%; }
 }
 
@@ -274,19 +315,31 @@
   .tree-zone[data-zone='todo'] > .zone-label { max-height: 13%; }
 }
 .room-window {
+  position: absolute; aspect-ratio: 290 / 550;
   width: var(--window-width); right: var(--window-inset);
   overflow: visible;
   // The upper railway follows the height of this wall. Mount the window
   // from the same edge so the rod stays above the crossing at every width.
   top: 5.5%;
+  > svg { inset: 0; width: 100%; overflow: visible; }
+}
+.room-snow-aperture {
+  // Match the opening behind the painted glass, sill and curtains.
+  position: absolute;
+  inset: calc(100% * 14 / 550) calc(100% * 16 / 290) calc(100% * 18 / 550);
+  clip-path: inset(0); opacity: .7; pointer-events: none;
+}
+.room-snow {
+  // Overscan matches the city canvas while both follow the painted facades.
+  position: absolute; inset: -6px 0;
+  transform: translateY(var(--city-drift, 0px));
+  canvas { display: block; width: 100%; height: 100%; }
 }
 [data-zone='todo'] {
   .ornament-glass { filter: brightness(.85) drop-shadow(2px 6px 3px #20182170); }
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-ambient='on'] {
-    .room-snow-far { animation: room-snow-fall 9s linear infinite; --snow-step: 84px; }
-    .room-snow-near { animation: room-snow-fall 6.75s linear infinite; --snow-step: 120px; }
     .people-mover {
       animation: people-mover-crossing 20s -3s linear infinite;
       animation-play-state: var(--scenery-play-state, running);
@@ -296,7 +349,7 @@
     .room-flame-neck { animation: room-flame-pinch var(--flame-period) var(--flame-phase) ease-in-out infinite; }
     .room-flame-tip { animation: room-flame-release var(--flame-period) var(--flame-phase) ease-in-out infinite; }
     .sleeping-cat-ribs { animation: sleeping-cat-breath 3.9s ease-in-out infinite; }
-    .room-snow-far, .room-snow-near, .room-flame-layer, .room-ember-bed, .room-flame-neck, .room-flame-tip, .sleeping-cat-ribs {
+    .room-flame-layer, .room-ember-bed, .room-flame-neck, .room-flame-tip, .sleeping-cat-ribs {
       animation-play-state: var(--scenery-play-state, running);
     }
   }
@@ -305,7 +358,6 @@
   0%, 83%, 100% { transform: scale(1); }
   38% { transform: scale(1.008, 1.055); }
 }
-@keyframes room-snow-fall { to { transform: translateY(var(--snow-step)); } }
 // Hold offscreen between passes so both the exit and the restart stay out of view.
 @keyframes people-mover-crossing {
   from { transform: translateX(var(--mover-entry)); }
@@ -336,14 +388,9 @@
 }
 
 [data-theme='day'] {
-  .environment-done { --outer-space: #262c52; --violet-sky: #3c4167; --atmosphere: #506184; }
-  .environment-progress { --city-transition: #506184; }
 }
 
 @media (max-width: 760px) {
-  .environment-done::before { background-size: 490px auto; }
-  .sky-constellation { width: 100px; left: -19px; top: 50%; opacity: .5; }
-  .sky-moon { width: clamp(70px, 19vw, 105px); right: 3%; top: calc(var(--mast-height) + 7px); }
   .tree-zone[data-zone='todo'] {
     --floor-depth: calc(var(--floor-apron) + 43px);
     --floor-trim: 6px;

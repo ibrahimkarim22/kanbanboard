@@ -97,6 +97,35 @@ async function checkPaintedLandmark(page, selector) {
   assert(!visible.equals(hidden), selector + ' must be visible in the painted scene, even behind the tree')
 }
 
+async function checkSnowAgainstCity(page) {
+  const samples = await page.evaluate(async () => {
+    const scene = document.querySelector('.scene-scroll')
+    const city = document.querySelector('#region-progress')
+    const theatre = city.querySelector('.fox-sign-lights')
+    const snow = document.querySelector('.outdoor-snow canvas')
+    const entry = scene.scrollTop + city.getBoundingClientRect().top - scene.getBoundingClientRect().top
+    const release = entry + city.offsetHeight - city.querySelector('.city-view').offsetHeight
+    const step = scene.clientHeight / 4
+    const positions = []
+    // Approach the buildings, travel through their sticky interval, pass
+    // them toward the house, then reverse through the same three positions.
+    for (const top of [entry - step, entry, release, release + step, release, entry, entry - step]) {
+      scene.scrollTo({ top, behavior: 'instant' })
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      positions.push({ snow: snow.getBoundingClientRect().top, theatre: theatre.getBoundingClientRect().top })
+    }
+    return positions
+  })
+  const [approach, arrival, departure, exit] = samples
+  assert(approach.theatre - arrival.theatre > 20 && departure.theatre - exit.theatre > 20,
+    'The check must include the building entering and leaving the viewport')
+  assert(Math.abs(arrival.theatre - departure.theatre) < 12, 'The building should hold through the middle of the city')
+  for (const { snow, theatre } of samples) {
+    assert(Math.abs((snow - theatre) - (approach.snow - approach.theatre)) < 1.5,
+      'Scrolling must preserve the snow surface position relative to the Fox Theatre')
+  }
+}
+
 async function checkGeography(page, touch) {
   const statuses = ['done', 'progress', 'todo']
   for (const selector of ['[data-tree-star]', '.tree-ornaments', '.tree-gifts']) {
@@ -109,6 +138,13 @@ async function checkGeography(page, touch) {
   const zones = page.locator('.tree-zone[data-zone]')
   assert.deepEqual(await zones.evaluateAll(nodes => nodes.map(node => node.dataset.zone)), statuses,
     'The actual world must run from the completed star above the city to the home below')
+  const clearance = await zones.first().evaluate(zone => {
+    const tip = zone.querySelector('[data-star-face]').getBoundingClientRect()
+    const mast = document.querySelector('.masthead').getBoundingClientRect()
+    return tip.top - zone.getBoundingClientRect().top - mast.height
+  })
+  assert(clearance >= 0 && clearance < (touch ? 114 : 55), 'The tree tip should sit just below the navigation')
+  assert(await zones.first().locator('.star-foliage .tree-tier').count() >= 2, 'The extended crown needs overlapping branches')
   const jumps = page.locator('[data-tree-jump]')
   assert.deepEqual(await jumps.evaluateAll(nodes => nodes.map(node => node.dataset.treeJump)), statuses)
   const names = ['COMPLETED', 'IN PROGRESS', 'TO DO']
@@ -119,7 +155,7 @@ async function checkGeography(page, touch) {
   for (const [i, status] of statuses.entries()) {
     const zone = zones.nth(i)
     const world = await zone.boundingBox()
-    const scenery = zone.locator('.tree-environment')
+    const scenery = status === 'done' ? page.locator('.outdoor-sky') : zone.locator('.tree-environment')
     assert.equal(await scenery.getAttribute('aria-hidden'), 'true')
     const artwork = await scenery.boundingBox()
     assert(artwork && artwork.width >= world.width - 2 && artwork.height >= world.height - 2,
@@ -158,6 +194,7 @@ async function checkGeography(page, touch) {
   assert.equal(crownJoin, null)
   assert.equal(await page.locator('.tree-region-heading').count(), 0, 'Remove the old tree divider pills')
   for (const selector of [...landmarks, '.room-window']) await checkPaintedLandmark(page, selector)
+  await checkSnowAgainstCity(page)
   for (const status of ['todo', 'progress', 'done']) {
     const jump = page.locator('[data-tree-jump="' + status + '"]')
     assert.equal(await jump.getAttribute('aria-controls'), 'region-' + status)
@@ -868,6 +905,17 @@ async function check(browser, url, touch) {
     }
     await input.move(topEdge)
     await page.waitForFunction(() => document.querySelector('.scene-scroll').scrollTop < 2, undefined, { timeout: 7000 })
+    assert.equal(await stored(), initial)
+    // Center a tall star. A compact star is already in reach at the top scroll limit.
+    await input.move(await point(page.locator('[data-tree-jump="done"]')))
+    await page.waitForFunction(() => {
+      const scene = document.querySelector('.scene-scroll')
+      const rect = document.querySelector('[data-star-face]').getBoundingClientRect()
+      const top = scene.getBoundingClientRect().top
+      const mast = parseFloat(getComputedStyle(scene).scrollPaddingTop)
+      const offset = rect.top + rect.height / 2 - top - (scene.clientHeight + mast) / 2
+      return Math.abs(offset) < 3 || (scene.scrollTop < 2 && offset < 0 && rect.top >= top + mast)
+    })
     assert.equal(await stored(), initial)
     // Filled lettering is part of the star's drop surface during a drag.
     await input.move(await point(done.locator('.completed-task-open span').first()))

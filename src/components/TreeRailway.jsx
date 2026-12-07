@@ -115,8 +115,8 @@ function steamPainter(journey, layers) {
       const y = origin.y + origin.dy * coast - (49 + i % 3 * 4) * age * (2 - age) * scale
       const size = (.32 + age * 2.05) * scale
       const opacity = Math.min(1, age / .045) * .78 * (1 - age ** 2)
-      node.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${size.toFixed(3)})`)
-      node.setAttribute('opacity', opacity.toFixed(2))
+      node.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${(size / 2).toFixed(4)})`
+      node.style.opacity = opacity.toFixed(2)
     }
     return visible
   }
@@ -127,12 +127,11 @@ function carPainter(node) {
   const wheels = [...node.querySelectorAll('[data-wheel-radius]')]
   const rod = node.querySelector('[data-coupling-rod]')
   const piston = node.querySelector('[data-piston-link]')
-  return { node, paint(point, scale, driverRotation, runnerRotation, crankX, crankY) {
+  return { node, paint(point, driverRotation, runnerRotation, crankX, crankY) {
     // Reflect the side view on westbound track, keeping the boiler upright.
     const { x, y, dx, dy } = point
     const facing = Math.sign(dx)
-    node.setAttribute('transform',
-      `matrix(${dx * scale} ${dy * scale} ${-facing * dy * scale} ${facing * dx * scale} ${x.toFixed(2)} ${y.toFixed(2)})`)
+    node.style.transform = `matrix(${dx}, ${dy}, ${-facing * dy}, ${facing * dx}, ${x.toFixed(2)}, ${y.toFixed(2)})`
     for (const wheel of wheels) {
       wheel.setAttribute('transform', wheel.dataset.wheelRadius === '8' ? driverRotation : runnerRotation)
     }
@@ -193,7 +192,7 @@ function useTrainMotion(journey, back, front, ambient) {
           visibleCars[i] = car
         }
         if (car) {
-          car.paint(point, scale, drivers, runners, crankX, crankY)
+          car.paint(point, drivers, runners, crankX, crankY)
           anyVisible = true
         }
       })
@@ -263,29 +262,40 @@ export default memo(function TreeRailway({ ambient }) {
   const layout = useRailwayLayout(back)
   const journey = useMemo(() => layout && buildRailway(layout), [layout])
   useTrainMotion(journey, back, front, ambient)
-  return depths.map(depth => <svg className={'tree-railway railway-' + depth} ref={depth === 'back' ? back : front}
-    key={depth} aria-hidden="true" focusable="false">
-    {depth === 'back' && <defs>
-      <TrainWheelArtwork id={id}/>
-      <g id={id + '-steam'}><SteamArtwork/></g>
-      {kinds.map(kind => <g key={kind} id={id + '-' + kind}><TrainArtwork kind={kind} id={id}/></g>)}
-    </defs>}
-    {journey && <>
-      {depth === 'back' && <g className="railway-station"
+  return depths.map(depth => <div className={'tree-railway railway-' + depth} ref={depth === 'back' ? back : front}
+    key={depth} aria-hidden="true">
+    <svg className="railway-drawing" focusable="false">
+      {depth === 'back' && <defs>
+        <TrainWheelArtwork id={id}/>
+        <g id={id + '-steam'}><SteamArtwork/></g>
+        {kinds.map(kind => <g key={kind} id={id + '-' + kind}><TrainArtwork kind={kind} id={id}/></g>)}
+      </defs>}
+      {journey && depth === 'back' && <g className="railway-station"
         transform={`translate(${layout.stationX + 40 * journey.scale} ${layout.stationY - 6 * journey.scale}) scale(${journey.scale * 1.12})`}>
         <StationArtwork/>
       </g>}
-      <g className="railway-track" fill="none" strokeLinejoin="round">
+      {journey && <g className="railway-track" fill="none" strokeLinejoin="round">
         <Track legs={journey.legs} depth={depth} scale={journey.trackScale}/>
-      </g>
-      <g className="railway-exhaust">
-        {Array.from({ length: steamPuffCount }, (_, i) => <g className="steam-puff" visibility="hidden" key={i}>
+      </g>}
+    </svg>
+    {journey && <>
+      <div className="railway-exhaust">
+        {Array.from({ length: steamPuffCount }, (_, i) => <svg className="steam-puff" visibility="hidden" key={i}
+          focusable="false" viewBox="-18 -16 36 32" width="72" height="64">
           <use href={'#' + id + '-steam'} transform={`scale(${i % 2 ? -.94 : 1.1} 1) rotate(${(i % 5 - 2) * 7})`}/>
-        </g>)}
-      </g>
-      {journey.cars.map(({ kind, offset }) => <g key={offset} data-car={kind} visibility="hidden">
-        <TrainCarArtwork kind={kind} id={id}/>
-      </g>)}
+        </svg>)}
+      </div>
+      {journey.cars.map(({ kind, offset }) => {
+        // Include the headlamp beam. Size the artwork at its final resolution,
+        // with its wheel/rail contact point as the origin of the CSS transform.
+        const width = kind === 'engine' ? 206 : 104
+        const anchor = 52 * journey.scale
+        return <svg key={offset} data-car={kind} visibility="hidden" focusable="false"
+          viewBox={`-52 -52 ${width} 56`} width={width * journey.scale} height={56 * journey.scale}
+          style={{ left: -anchor, top: -anchor, transformOrigin: `${anchor}px ${anchor}px` }}>
+          <TrainCarArtwork kind={kind} id={id}/>
+        </svg>
+      })}
     </>}
-  </svg>)
+  </div>)
 })
