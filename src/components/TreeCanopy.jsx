@@ -5,13 +5,16 @@ import { Garland, TrimmingPaint } from './TreeTrimmings.jsx'
 import TreePresents from './TreePresents.jsx'
 import Icon from './Icon.jsx'
 import { boughLayers, dressBough } from './boughDrawing.js'
+import { crownSnow } from './crownSnow.js'
+import { citySnow } from './citySnow.js'
+import { sideBoughSnow } from './sideBoughSnow.js'
 import { layoutStar, starCenterY } from './starLayout.js'
 import useSceneryVisibility from './useSceneryVisibility.js'
 import '../scss/_canopy.scss'
 
 const regions = {
-  done: { order: 0, start: .09, end: .247, smallStart: .12, smallEnd: .28, label: 'Completed' },
-  progress: { order: 1, above: 'done', start: .282, end: .426, smallStart: .34, smallEnd: .46, label: 'In Progress' },
+  done: { order: 0, start: .045, end: .247, smallStart: .09, smallEnd: .28, label: 'Completed', snow: crownSnow },
+  progress: { order: 1, above: 'done', start: .282, end: .426, smallStart: .34, smallEnd: .46, label: 'In Progress', snow: citySnow },
   todo: { order: 2, above: 'progress', start: .372, end: .498, smallStart: .39, smallEnd: .51, label: 'To Do' },
 }
 
@@ -97,6 +100,9 @@ export const TreeBoughs = memo(function TreeBoughs({ status }) {
         const overhang = index ? faceId(index - 1) : region.above && `foliage-${region.above}-overhang`
         return <g className="tree-tier" key={index}>
           <PaperBough sheet={sheet} faceId={faceId(index)} clipId={clipId} overhang={overhang}
+            snow={region.snow?.[index]}
+            sideSnow={sideBoughSnow[status]?.[index]}
+            snowFloor={status === 'progress' && sheet === bottomTier ? height - sheet.y : undefined}
             shadow={index ? shadowOffset(layers[index - 1]) : undefined}/>
           <defs><mask id={faceId(index) + '-light-mask'} maskUnits="userSpaceOnUse"
             x={sheet.x} y={sheet.y} width={sheet.width} height={sheet.height}>
@@ -179,7 +185,7 @@ function useStarLayout(shell, names, tasks) {
       }
       last.current = { width, labels, layout }
       const sky = frame.parentElement.getBoundingClientRect()
-      const moon = frame.closest('.tree-zone').querySelector('.sky-moon')?.getBoundingClientRect()
+      const moon = frame.closest('.outdoor-zones').querySelector('.sky-moon')?.getBoundingClientRect()
       // On phones the heading often puts the moon entirely above the note.
       const skyEdge = moon && moon.bottom > sky.top ? Math.min(sky.right, moon.left - 12) : sky.right
       setLayout({ ...layout, tipRoom: skyEdge - (sky.left + sky.width / 2 + layout.width / 2) })
@@ -268,7 +274,7 @@ export default function TreeCanopy({ wake, celebrating = emptyList, completedTas
     data-celebrating={hasCelebration} data-awake={awake}>
     <div className="star-foliage"><TreeBoughs status="done" /></div>
     <div className="star-display" style={{ '--star-half': layout.width / 2 + 'px', '--tip-room': (layout.tipRoom ?? 0) + 'px' }}
-      data-tip-above={layout.tipRoom < 180 || undefined}>
+      data-tip-below={layout.tipRoom < 180 || undefined}>
     <StarTip topper={gold}/>
     <div className="star-shell" ref={shell} style={{ height: layout.height, marginBottom: -.22 * layout.height }}>
       <div className="star-plane" ref={plane} style={{ width: layout.width, height: layout.height }}>

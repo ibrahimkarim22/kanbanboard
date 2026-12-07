@@ -135,21 +135,27 @@ const roundSpray = {
 
 const cityBoughs = [lowShelf, profiles.pendant, fork, profiles.sweep, sideSweep, profiles.wing]
 const roomBoughs = [fan, longTip, roundSpray, fork, profiles.sweep, sideSweep]
+const crownBoughs = [profiles.crown, sideSweep, profiles.wing, lowShelf]
 
 export function boughProfile(order, index) {
-  if (order === 0) return profiles.crown
-  const sequence = order === 1 ? cityBoughs : roomBoughs
+  const sequence = [crownBoughs, cityBoughs, roomBoughs][order]
   return sequence[index % sequence.length]
+}
+
+// Lower edge of the inked tier, from one lifted tip to the other.
+function boughFringe(profile) {
+  return [[5, 212], [11, 235, 53, 245], [45, 254, 27, 259],
+    ...profile.left, ...profile.front, ...profile.right,
+    [953, 259, 987, 235], [982, 235, 978, 235], [1000, 226, 997, 204]]
 }
 
 function outline(neck, profile) {
   const l = 500 * (1 - neck)
   const r = 1000 - l
+  const [fringeStart, ...fringe] = boughFringe(profile)
   return [[l, -3], [l * .87, 58, l * .56, 114], [l * .33, 155, l * .18, 150],
     [l * .20, 174, l * .30, 166], [l * .13, 205, 5, 201],
-    [4, 207, 5, 212], [11, 235, 53, 245], [45, 254, 27, 259],
-    ...profile.left, ...profile.front, ...profile.right,
-    [953, 259, 987, 235], [982, 235, 978, 235], [1000, 226, 997, 204],
+    [4, 207, ...fringeStart], ...fringe,
     [976, 216, 947, 209], [963, 203, 967, 186],
     [1000 - l * .16, 201, 1000 - l * .32, 158], [1000 - l * .20, 172, 1000 - l * .18, 153],
     [1000 - l * .45, 139, 1000 - l * .66, 99],

@@ -1,0 +1,64 @@
+.night-sky {
+  position: absolute;
+  inset: 0;
+}
+
+.space-stars {
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(to top, transparent 26%, rgb(0 0 0 / .12) 35%, rgb(0 0 0 / .64) 48%, black 61%);
+
+  i {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    color: #d8e6ff;
+    background: currentColor;
+    opacity: .78;
+    box-shadow: 0 0 5px currentColor;
+    --twinkle-period: 5.9s;
+  }
+  i:nth-child(3n) { --twinkle-period: 7.4s; color: #ffe3a8; }
+  i:nth-child(3n+1) { --twinkle-period: 4.7s; }
+  i:nth-child(2n+1)::after {
+    content: '';
+    position: absolute;
+    inset: -4px -3px;
+    background: currentColor;
+    clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  }
+}
+
+.cloud-camera {
+  --moon-size: clamp(146px, 17vw, 320px);
+  --moon-x: 73%;
+  --moon-top: clamp(34px, 6svh, 76px);
+}
+
+.sky-moon {
+  position: absolute; display: block;
+  top: var(--moon-top); left: var(--moon-x); translate: -50% 0;
+  width: var(--moon-size); height: auto;
+}
+
+@media (max-width: 650px) {
+  .cloud-camera {
+    --moon-size: clamp(82px, 23vw, 130px);
+    --moon-x: calc(94% - var(--moon-size) / 2);
+    --moon-top: calc(var(--mast-height) + 6px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-ambient='on'] .space-stars i {
+    animation: distant-starlight var(--twinkle-period) ease-in-out infinite;
+    animation-play-state: var(--scenery-play-state, running);
+  }
+}
+
+@keyframes distant-starlight {
+  0%, 100% { opacity: .32; transform: scale(.73); }
+  43% { opacity: 1; transform: scale(1.18); }
+  68% { opacity: .58; transform: scale(.9); }
+}

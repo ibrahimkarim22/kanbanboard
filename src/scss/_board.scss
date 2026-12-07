@@ -1,22 +1,34 @@
 .study {
+  --outdoor-sky: #333949;
   --glass-size: clamp(120px, 11.5vw, 166px);
   --ornament-width: clamp(149px, 15.6vw, 226px);
 }
 .task-board { position: relative; min-width: 0; }
+// The native scrollbar gutter sits outside the painted stage on desktop.
+.scene-scroll:has(.tree-stage) {
+  background-color: var(--outdoor-sky);
+  scrollbar-color: #686871 transparent;
+}
 .tree-stage {
   position: relative; isolation: isolate;
+  // Visible through the open sky in both the city and space illustrations.
+  background-color: var(--outdoor-sky);
   // The scroll area's right gutter is outside the tree's coordinate system.
   // Keep the painted landscape full bleed and the trunk on the viewport axis.
   width: 100vw;
   --zone-marker-height: 112px;
+  --branch-field-height: 1120px;
   --bough-width: min(76%, 1480px);
+  --crown-needles: clamp(460px, min(76svh, 92vw), 850px);
   --floor-foreground: calc(max(56px, 3.75rem) + env(safe-area-inset-bottom));
 }
 .tree-zone {
   position: relative;
   &:focus-visible { outline: none; .zone-label h2 { outline: 3px solid var(--focus); outline-offset: 4px; } }
 }
-.tree-zone[data-zone='done'] { padding-top: var(--mast-height); }
+.tree-zone[data-zone='done'] {
+  padding-top: var(--mast-height);
+}
 .zone-tree { position: relative; }
 .tree-region > .zone-tree { width: var(--bough-width); margin-inline: auto; }
 .tree-zone[data-zone='todo'] {
@@ -30,7 +42,7 @@
   scroll-margin-block: var(--tree-scroll-inset);
 }
 .ornament-field {
-  position: relative; height: 1120px;
+  position: relative; height: var(--branch-field-height);
   // Resolve the responsive dimensions once for silhouette and collision checks,
   // including when a completed name is the first ornament returning to a field.
   &::before { content: ''; position: absolute; visibility: hidden; pointer-events: none; width: var(--ornament-width); height: var(--glass-size); }
@@ -171,7 +183,7 @@
 [data-theme='day'] .task-actions-menu .destructive { color: #a52c47; }
 @media (max-width: 935px) {
   .study { --glass-size: clamp(120px, 20vw, 140px); --ornament-width: clamp(115px, 40vw, 204px); }
-  .ornament-field { height: 1280px; }
+  .tree-stage { --branch-field-height: 1280px; }
 }
 @media (pointer: coarse) {
   .task-actions-menu button { min-height: 44px; }
@@ -181,6 +193,9 @@
 }
 @media (max-width: 760px) and (orientation: portrait), (max-width: 550px) {
   .tree-stage { --bough-width: 100%; }
+  .tree-zone[data-zone='done'] > .zone-label {
+    top: auto; height: auto; padding-block: 3px;
+  }
   // Continue the first painted branch behind the section marker. The interactive
   // pins stay in the clear area below it as the landscape changes around them.
   .ornament-field > .tree-boughs { top: calc(-1 * var(--zone-marker-height)); }

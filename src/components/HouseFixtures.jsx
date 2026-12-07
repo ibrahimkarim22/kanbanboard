@@ -167,21 +167,6 @@ export function Fireplace() {
   </svg>
 }
 
-function WindowSnow() {
-  return <>
-    <defs>
-      <pattern id="room-distant-snow" patternUnits="userSpaceOnUse" width="237" height="84">
-        <path fill="#829ca9" d="M9 30h1v2H9zM38 67h2v1h-2zM58 16h1v1h-1zM87 44h2v2h-2zM127 8h1v2h-1zM143 76h2v2h-2zM172 33h2v1h-2zM191 61h1v1h-1zM218 17h1v2h-1z"/>
-      </pattern>
-      <pattern id="room-near-snow" patternUnits="userSpaceOnUse" width="259" height="120">
-        <path fill="#b9cbd2" d="M17 76h2v3h-2zM48 27h2v1h1v2h-3zM82 97h2v2h-2zM123 57h3v2h-3zM156 14h2v1h1v2h-3zM186 90h2v3h-2zM229 47h3v2h-3z"/>
-      </pattern>
-    </defs>
-    <g className="room-snow-far"><rect y="-84" width="100%" height="calc(100% + 84px)" fill="url(#room-distant-snow)"/></g>
-    <g className="room-snow-near"><rect y="-120" width="100%" height="calc(100% + 120px)" fill="url(#room-near-snow)"/></g>
-  </>
-}
-
 function CurtainPanel() {
   return <g>
     <g fill="none" stroke="#c39764" strokeWidth="2.8">
@@ -223,27 +208,31 @@ function WindowCurtains() {
 }
 
 export function RoomWindow() {
-  return <svg className="room-window" viewBox="0 0 290 550" focusable="false">
-    <defs>
-      <clipPath id="common-room-glass"><rect x="16" y="14" width="258" height="518"/></clipPath>
-      <linearGradient id="common-room-night-glass" x1="0%" y1="100%" x2="95%" y2="15%">
-        <stop stopColor="#30232e" stopOpacity=".39"/>
-        <stop offset=".52" stopColor="#182334" stopOpacity=".26"/>
-        <stop offset="1" stopColor="#101b2e" stopOpacity=".23"/>
-      </linearGradient>
-    </defs>
-    <rect x="6" y="4" width="278" height="538" fill="#644a40" stroke="#30252b" strokeWidth="3"/>
-    <g clipPath="url(#common-room-glass)">
-      <rect x="16" y="14" width="258" height="518" fill="#0c2530"/>
-      <WindowCityscape/>
-      <g opacity=".7"><WindowSnow/></g>
-    </g>
-    <rect x="15" y="13" width="260" height="520" fill="none" stroke="#343439" strokeWidth="5"/>
-    <path d="M16 143h258" stroke="#353539" strokeWidth="5"/>
-    <path d="M16 145.5h258" stroke="#826c5a" strokeWidth="1.5"/>
-    <path d="M8 537V6h273" fill="none" stroke="#a47f62" strokeWidth="1.7"/>
-    <path d="M2 538h286v7H2Z" fill="#836351"/>
-    <path d="M5 545h280v3H5Z" fill="#402f32"/>
-    <WindowCurtains/>
-  </svg>
+  return <div className="room-window">
+    <svg viewBox="0 0 290 550" focusable="false">
+      <defs>
+        <clipPath id="common-room-glass"><rect x="16" y="14" width="258" height="518"/></clipPath>
+        <linearGradient id="common-room-night-glass" x1="0%" y1="100%" x2="95%" y2="15%">
+          <stop stopColor="#30232e" stopOpacity=".39"/>
+          <stop offset=".52" stopColor="#182334" stopOpacity=".26"/>
+          <stop offset="1" stopColor="#101b2e" stopOpacity=".23"/>
+        </linearGradient>
+      </defs>
+      <rect x="6" y="4" width="278" height="538" fill="#644a40" stroke="#30252b" strokeWidth="3"/>
+      <g clipPath="url(#common-room-glass)">
+        <rect x="16" y="14" width="258" height="518" fill="#0c2530"/>
+        <WindowCityscape/>
+      </g>
+    </svg>
+    <div className="room-snow-aperture"><div className="room-snow"/></div>
+    <svg viewBox="0 0 290 550" focusable="false">
+      <rect x="15" y="13" width="260" height="520" fill="none" stroke="#343439" strokeWidth="5"/>
+      <path d="M16 143h258" stroke="#353539" strokeWidth="5"/>
+      <path d="M16 145.5h258" stroke="#826c5a" strokeWidth="1.5"/>
+      <path d="M8 537V6h273" fill="none" stroke="#a47f62" strokeWidth="1.7"/>
+      <path d="M2 538h286v7H2Z" fill="#836351"/>
+      <path d="M5 545h280v3H5Z" fill="#402f32"/>
+      <WindowCurtains/>
+    </svg>
+  </div>
 }

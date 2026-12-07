@@ -1,7 +1,8 @@
 import { starVertices } from './starLayout.js'
 import { boughContour } from './boughSurface.js'
+import BoughSnow from './BoughSnow.jsx'
 
-export function PaperBough({ sheet, faceId, clipId, overhang, shadow }) {
+export function PaperBough({ sheet, faceId, clipId, overhang, shadow, snow, sideSnow, snowFloor }) {
   const { x, y, width, height, neck, profile, flipped } = sheet
   const contour = boughContour(neck, profile)
   const mirror = flipped ? ' translate(1000 0) scale(-1 1)' : ''
@@ -14,6 +15,9 @@ export function PaperBough({ sheet, faceId, clipId, overhang, shadow }) {
       <path d={profile.underside} transform={transform} fill="#38692e"/>
       {neck === 0 && <path transform={frame} fill="#8ab247"
         d="M499 -5 Q493 56 422 112 Q434 87 437 73 Q399 108 349 126 Q447 65 499 -5Z"/>}
+      {snow && <g transform={frame}>
+        <BoughSnow sheet={sheet} painting={snow} side={sideSnow} floor={snowFloor} id={faceId}/>
+      </g>}
       {overhang && <use className="bough-shadow" href={'#' + overhang} x={shadow?.x} y={shadow?.y} fill="#214b2b"/>}
     </g>
     <g transform={transform}>
