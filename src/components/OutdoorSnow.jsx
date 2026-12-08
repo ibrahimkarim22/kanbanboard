@@ -81,20 +81,22 @@ export default function OutdoorSnow({ ambient }) {
   useLayoutEffect(() => {
     const layer = layerRef.current
     const aperture = layer.closest('.outdoor-snow-aperture')
-    const sky = layer.closest('.outdoor-zones').querySelector('#region-done')
     const scene = layer.closest('.scene-scroll')
     const room = scene.querySelector('#region-todo')
     const paneLayer = room.querySelector('.room-snow')
-    const camera = layer.parentElement
     const renderer = connectRenderer(layer, paneLayer)
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let enabled = false
+    let enabled = false, pageHidden = false
+    let visibility = { outdoor: true, windowPane: true }
 
     function playback() {
-      renderer.setRunning(enabled && !motion.matches && !document.hidden)
+      const active = !pageHidden && !document.hidden
+      renderer.setRunning(active && enabled && !motion.matches)
+      renderer.setVisibility(active ? visibility : { outdoor: false, windowPane: false })
     }
+    function leavePage() { pageHidden = true; playback() }
+    function returnToPage() { pageHidden = false; playback() }
     function measure() {
-      aperture.style.setProperty('--snow-sky-height', sky.getBoundingClientRect().height + 'px')
       const width = layer.clientWidth, height = layer.clientHeight
       if (!width || !height) return
       // A large completion star can make the outdoor scene several screens
@@ -102,27 +104,26 @@ export default function OutdoorSnow({ ambient }) {
       const ratio = Math.min(window.devicePixelRatio || 1, 1.5, 8192 / Math.max(width, height), Math.sqrt(8_000_000 / (width * height)))
       const glass = paneLayer.getBoundingClientRect()
       const field = layer.getBoundingClientRect()
-      // At the city/room handoff the camera's bottom rests at the room ceiling.
-      // Both surfaces share the facade drift, which cancels in this offset.
+      // The field and pane belong to one scrollable world. Measure their
+      // separation at layout time so individual flakes continue through the glass.
       const pane = {
         x: glass.left - field.left,
-        y: camera.getBoundingClientRect().bottom - field.top + (glass.top - room.getBoundingClientRect().top),
+        y: glass.top - field.top,
         width: glass.width, height: glass.height,
       }
       renderer.resize({ width, height, ratio, viewportHeight: scene.clientHeight, pane })
     }
     setAmbient.current = value => { enabled = value; playback() }
+    playback()
     measure()
     const sizes = new ResizeObserver(measure)
     sizes.observe(layer)
-    sizes.observe(sky)
     sizes.observe(scene)
     sizes.observe(room)
     sizes.observe(paneLayer)
     // Observe the actual openings. The city canvas can still have a large
     // bounding box after the city wall has clipped it entirely out of view.
     const paneAperture = paneLayer.parentElement
-    let visibility = { outdoor: true, windowPane: true }
     const openings = window.IntersectionObserver && new IntersectionObserver(entries => {
       const next = { ...visibility }
       for (const entry of entries) {
@@ -130,17 +131,21 @@ export default function OutdoorSnow({ ambient }) {
         else next.windowPane = entry.isIntersecting
       }
       visibility = next
-      renderer.setVisibility(next)
+      playback()
     }, { root: scene, rootMargin: '96px 0px' })
     openings?.observe(aperture)
     openings?.observe(paneAperture)
     window.addEventListener('resize', measure)
+    window.addEventListener('pagehide', leavePage)
+    window.addEventListener('pageshow', returnToPage)
     document.addEventListener('visibilitychange', playback)
     motion.addEventListener('change', playback)
     return () => {
       sizes.disconnect()
       openings?.disconnect()
       window.removeEventListener('resize', measure)
+      window.removeEventListener('pagehide', leavePage)
+      window.removeEventListener('pageshow', returnToPage)
       document.removeEventListener('visibilitychange', playback)
       motion.removeEventListener('change', playback)
       setAmbient.current = null
@@ -149,8 +154,6 @@ export default function OutdoorSnow({ ambient }) {
   }, [])
   useLayoutEffect(() => { setAmbient.current?.(ambient) }, [ambient])
   return <div className="outdoor-snow-aperture" aria-hidden="true">
-    <div className="outdoor-snow-camera">
-      <div className="outdoor-snow" ref={layerRef} />
-    </div>
+    <div className="outdoor-snow" ref={layerRef} />
   </div>
 }

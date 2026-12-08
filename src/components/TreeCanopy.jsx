@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { PaperBough, PaperStar } from './TreePaper.jsx'
+import { FirPaint, PaperBough, PaperStar } from './TreePaper.jsx'
 import { Garland, TrimmingPaint } from './TreeTrimmings.jsx'
 import TreePresents from './TreePresents.jsx'
 import Icon from './Icon.jsx'
@@ -77,6 +77,7 @@ export const TreeBoughs = memo(function TreeBoughs({ status }) {
   return <div className="tree-boughs" ref={container} data-lit={lit}>
     <svg className="tree-bough-ink" style={{ zIndex: -1 - region.order }} viewBox={'0 0 ' + width + ' ' + height}
       preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <FirPaint id={prefix}/>
       <TrimmingPaint prefix={prefix}/>
       {/* The next region starts at this drawing's bottom. Share the last
           branch in its coordinates so the shadow continues across the join. */}
@@ -99,7 +100,8 @@ export const TreeBoughs = memo(function TreeBoughs({ status }) {
         const clipId = `${prefix}-cut-${index}`
         const overhang = index ? faceId(index - 1) : region.above && `foliage-${region.above}-overhang`
         return <g className="tree-tier" key={index}>
-          <PaperBough sheet={sheet} faceId={faceId(index)} clipId={clipId} overhang={overhang}
+          <PaperBough sheet={sheet} paintId={prefix} lightFromLeft={status === 'todo'}
+            faceId={faceId(index)} clipId={clipId} overhang={overhang}
             snow={region.snow?.[index]}
             sideSnow={sideBoughSnow[status]?.[index]}
             snowFloor={status === 'progress' && sheet === bottomTier ? height - sheet.y : undefined}

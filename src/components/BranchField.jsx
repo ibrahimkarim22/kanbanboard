@@ -28,7 +28,7 @@ function RoomBulbReflections({ geometry, placed, dragged }) {
 }
 
 export default function BranchField({ status, title, registry, tasks, matches, positions, dragged, savingPin, deleting,
-  locked, menu, onEditTask, openActions, drag }) {
+  locked, menu, openActions, drag }) {
   const field = useRef(null)
   const [geometry, setGeometry] = useState(null)
   useLayoutEffect(() => {
@@ -71,7 +71,7 @@ export default function BranchField({ status, title, registry, tasks, matches, p
         style={{ left: pin.x * 100 + '%', top: pin.y < 0 ? pin.y * (geometry?.above ?? 0) : pin.y * 100 + '%',
           '--twig-direction': pin.x < .5 ? -1 : 1 }}>
         {task.id !== savingPin && <span className="hook-marker" aria-hidden="true" />}
-        <TaskOrnament task={task} disabled={locked} onEdit={onEditTask} onActions={openActions}
+        <TaskOrnament task={task} disabled={locked} onActions={openActions}
           menuOpen={menu?.id === task.id} onPointerDown={drag.pointerDown} onPickUp={drag.pickUp}
           dragging={dragged === task.id} deleting={deleting === task.id} />
       </li>)}

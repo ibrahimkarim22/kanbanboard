@@ -62,10 +62,27 @@ function BoardWorkspace({ workspace, ambient, setAmbient, wake }) {
 
 export default function App() {
   const workspace = useWorkspace()
+  const study = useRef(null)
   const [accountOpen, setAccountOpen] = useState(false)
   const [ambient, updateAmbient] = useState(readAmbience)
   const [wake, setWake] = useState(0)
   const { theme, ready, saving, pending, user, username } = workspace
+
+  useEffect(() => {
+    const node = study.current
+    const suspend = () => node.setAttribute('data-page-hidden', '')
+    const sync = () => node.toggleAttribute('data-page-hidden', document.hidden)
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    window.addEventListener('pagehide', suspend)
+    window.addEventListener('pageshow', sync)
+    return () => {
+      document.removeEventListener('visibilitychange', sync)
+      window.removeEventListener('pagehide', suspend)
+      window.removeEventListener('pageshow', sync)
+      node.removeAttribute('data-page-hidden')
+    }
+  }, [])
 
   useEffect(() => {
     document.documentElement.style.colorScheme = theme === 'day' ? 'light' : 'dark'
@@ -77,7 +94,7 @@ export default function App() {
     try { window.localStorage.setItem('tuh-doo:ambience', value ? 'on' : 'off') } catch { /* Preference still applies for this visit. */ }
   }
 
-  return <div className="study" data-theme={theme} data-ambient={ambient ? 'on' : 'off'}>
+  return <div ref={study} className="study" data-theme={theme} data-ambient={ambient ? 'on' : 'off'}>
     <a className="skip-link" href="#board-title">Skip to task tree</a>
     <StudyHeader {...{ theme, user, username }} disabled={!ready || saving || pending}
       onTheme={value => { if (value !== theme) workspace.setTheme(value).catch(() => {}) }}

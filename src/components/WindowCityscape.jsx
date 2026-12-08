@@ -18,6 +18,7 @@ export default function WindowCityscape() {
   const view = useRef(null)
   const guidewayClip = useId()
   const lowerFloors = useId()
+  const facade = useId()
   const [camera, setCamera] = useState(null)
 
   useLayoutEffect(() => {
@@ -33,13 +34,12 @@ export default function WindowCityscape() {
       const windowBox = pane.getBoundingClientRect()
       if (!picture.width || !windowBox.width) return
       const paneScale = windowBox.width / pane.viewBox.baseVal.width
-      // At the handoff, the sticky city view rests against the bottom of its zone.
-      // Measure this resting position, independent of the current scroll offset.
+      // The city picture ends at the room ceiling. Measure its offset from
+      // that boundary so a resize aligns the window at any scroll position.
       const pictureTop = framing.offsetTop + picture.top - framing.getBoundingClientRect().top
       const windowTop = windowBox.top - room.getBoundingClientRect().top
       setCamera({
         art,
-        paneScale,
         x: (picture.left - windowBox.left) / paneScale,
         y: (pictureTop - city.clientHeight - windowTop) / paneScale,
         sx: picture.width / art.width / paneScale,
@@ -64,10 +64,13 @@ export default function WindowCityscape() {
         <clipPath id={guidewayClip}>
           <rect x="16" y="14" width={nearWall - 16} height="518"/>
         </clipPath>
+        <clipPath id={`${facade}-near`}>
+          <rect x={nearWall} y="14" width={274 - nearWall} height="518"/>
+        </clipPath>
         <clipPath id={`${lowerFloors}-bay`}>
           <rect y={-art.top} width={art.bay.width} height={art.top + art.lowerHeight}/>
         </clipPath>
-        <filter id="window-evening-exposure" filterUnits="userSpaceOnUse" x="16" y="14" width="258" height="518"
+        <filter id={`${facade}-exposure`} filterUnits="userSpaceOnUse" x="10" y="0" width="270" height="550"
           colorInterpolationFilters="sRGB">
           <feComponentTransfer>
             <feFuncR type="gamma" exponent=".72"/>
@@ -75,10 +78,18 @@ export default function WindowCityscape() {
             <feFuncB type="gamma" exponent=".72"/>
           </feComponentTransfer>
         </filter>
-      </defs>
-      <g filter="url(#window-evening-exposure)">
-        <g className="window-facades" style={{ translate: `0 calc(var(--city-drift, 0px) / ${camera.paneScale})` }}
-          transform={`translate(${camera.x} ${camera.y}) scale(${camera.sx} ${camera.sy})`}>
+        <filter id={`${facade}-distance`} filterUnits="userSpaceOnUse" x="4" y="-96" width="282" height="742"
+          colorInterpolationFilters="sRGB">
+          <feGaussianBlur stdDeviation="2.8"/>
+          {/* Keep a trace of the lit windows and lift night midtones in the distant haze. */}
+          <feComposite in2="SourceGraphic" operator="arithmetic" k2=".78" k3=".22"/>
+          <feComponentTransfer>
+            <feFuncR type="gamma" exponent=".63"/>
+            <feFuncG type="gamma" exponent=".63"/>
+            <feFuncB type="gamma" exponent=".63"/>
+          </feComponentTransfer>
+        </filter>
+        <g id={facade} transform={`translate(${camera.x} ${camera.y}) scale(${camera.sx} ${camera.sy})`}>
           <g transform={`translate(${art.left} ${art.top})`}>
             {/* Some sills straddle the join, so project the two paintings as one facade. */}
             <g id={lowerFloors}>
@@ -93,7 +104,12 @@ export default function WindowCityscape() {
             </g>
           </g>
         </g>
-      </g>
+      </defs>
+      {/* The projecting corner hides the distant row at the same edge as the guideway. */}
+      {nearWall > 16 && <use href={`#${facade}`} filter={`url(#${facade}-distance)`}/>}
+      {nearWall < 274 && <g clipPath={`url(#${facade}-near)`}>
+        <use href={`#${facade}`} filter={`url(#${facade}-exposure)`}/>
+      </g>}
       <rect x="16" y="14" width="258" height="518" fill="url(#common-room-night-glass)"/>
       <g clipPath={`url(#${guidewayClip})`}><PeopleMover rightEdge={nearWall}/></g>
     </>}

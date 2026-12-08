@@ -46,17 +46,12 @@ function useRailwayLayout(layer) {
 
 function Track({ legs, depth, scale }) {
   return legs.filter(leg => leg.depth === depth).map(({ start, track, trestle }) => <g key={start}
-    className={track.glints.length ? 'floating-track' : undefined}>
+    className={track.floating ? 'floating-track' : undefined}>
     {trestle && <RoomTrestle {...trestle} scale={scale}/>}
-    {track.glints.length > 0 && <>
-      <path d={track.rails} stroke="#efbe76" strokeOpacity=".13" strokeWidth={6.5 * scale}/>
-      {track.glints.map(({ x, y, size }) => <path key={x} fill="#ffe3a4"
-        transform={`translate(${x} ${y}) scale(${size})`}
-        d="M0 0Q.3 3.1 2.8 4Q.5 4.4 0 8Q-.4 4.7-2.8 4Q-.3 3 0 0Z"/>)}
-    </>}
-    <path d={track.sleepers} stroke={track.glints.length ? '#ad7952' : '#775647'} strokeWidth={2.7 * scale} strokeLinecap="round"/>
+    {track.floating && <path d={track.rails} stroke="#efbe76" strokeOpacity=".13" strokeWidth={6.5 * scale}/>}
+    <path d={track.sleepers} stroke={track.floating ? '#ad7952' : '#775647'} strokeWidth={2.7 * scale} strokeLinecap="round"/>
     <path d={track.rails} stroke="#423737" strokeWidth={2.5 * scale}/>
-    <path d={track.rails} stroke={track.glints.length ? '#edca87' : '#beaa88'} strokeWidth={1.2 * scale}/>
+    <path d={track.rails} stroke={track.floating ? '#edca87' : '#beaa88'} strokeWidth={1.2 * scale}/>
   </g>)
 }
 
@@ -160,7 +155,7 @@ function useTrainMotion(journey, back, front, ambient) {
     // Include the roof, smoke and approach distance between offscreen checks.
     const margin = 150 * scale
     let frame, timer, previous, lastDistance, running
-    let roomTop, viewHeight, viewWidth, viewTop, viewChanged
+    let roomTop, roomHeight, viewHeight, viewWidth, viewTop, viewChanged, nearRoom
 
     function inView(point) {
       return point.y >= viewTop - margin && point.y <= viewTop + viewHeight + margin &&
@@ -199,14 +194,25 @@ function useTrainMotion(journey, back, front, ambient) {
       return anyVisible
     }
 
+    function cancelPaint() {
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+      frame = timer = undefined
+    }
     function requestPaint() {
       clearTimeout(timer)
-      if (frame === undefined && !document.hidden) frame = requestAnimationFrame(tick)
+      timer = undefined
+      if (nearRoom && frame === undefined && !document.hidden) frame = requestAnimationFrame(tick)
+    }
+    // The journey clock can advance in one step after a visit to the city.
+    // No vehicle geometry or steam needs updating while the room is out of sight.
+    function advance(now) {
+      if (running) phase.current = (phase.current + Math.max(0, now - previous) / (1000 * journey.duration)) % 1
+      previous = now
     }
     function tick(now) {
       frame = undefined
-      if (running && previous !== undefined) phase.current = (phase.current + (now - previous) / (1000 * journey.duration)) % 1
-      previous = now
+      advance(now)
       const visible = paint(phase.current * journey.duration)
       if (!running) return
       if (visible) requestPaint()
@@ -214,26 +220,32 @@ function useTrainMotion(journey, back, front, ambient) {
     }
     function scrolled() {
       viewTop = viewport.scrollTop - roomTop
+      nearRoom = viewTop + viewHeight >= -margin && viewTop <= roomHeight + margin
+      if (!nearRoom) {
+        if (frame !== undefined || timer !== undefined) cancelPaint()
+        return
+      }
       viewChanged = true
       requestPaint()
     }
     function measure() {
-      roomTop = room.getBoundingClientRect().top - viewport.getBoundingClientRect().top + viewport.scrollTop
+      const bounds = room.getBoundingClientRect()
+      roomHeight = bounds.height
+      roomTop = bounds.top - viewport.getBoundingClientRect().top + viewport.scrollTop
       viewWidth = viewport.clientWidth
       viewHeight = viewport.clientHeight
       scrolled()
     }
     function sync() {
-      cancelAnimationFrame(frame)
-      clearTimeout(timer)
-      frame = undefined
-      previous = undefined
+      cancelPaint()
+      advance(performance.now())
       running = ambient && !motion.matches && !document.hidden
       if (!ambient || motion.matches) {
         phase.current = 0
         lastDistance = undefined
       }
       viewChanged = true
+      if (!nearRoom || document.hidden) return
       paint(phase.current * journey.duration)
       if (running) requestPaint()
     }
@@ -247,8 +259,7 @@ function useTrainMotion(journey, back, front, ambient) {
     motion.addEventListener('change', sync)
     document.addEventListener('visibilitychange', sync)
     return () => {
-      cancelAnimationFrame(frame)
-      clearTimeout(timer)
+      cancelPaint()
       observer.disconnect()
       viewport.removeEventListener('scroll', scrolled)
       motion.removeEventListener('change', sync)

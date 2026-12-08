@@ -23,7 +23,7 @@ function recordingSurface() {
 function recordSnow(throughWindow = false) {
   const { flakes, canvas } = recordingSurface()
   const window = throughWindow ? recordingSurface() : null
-  return { flakes, paneFlakes: window?.flakes, renderer: createSnowfallRenderer(canvas, window?.canvas) }
+  return { flakes, canvas, paneFlakes: window?.flakes, paneCanvas: window?.canvas, renderer: createSnowfallRenderer(canvas, window?.canvas) }
 }
 
 function seedSnow(t, seed) {
@@ -50,10 +50,33 @@ test('a delayed snow frame advances each flake by the full elapsed time', t => {
   const second = capture(200), delayed = capture(600)
   for (let i = 0; i < first.length; i++) {
     const expected = (second[i] - first[i]) * 4
-    assert(nextRefresh[i] > first[i], 'A flake must advance on consecutive high-refresh frames')
+    assert.equal(nextRefresh[i], first[i], 'An intermediate refresh should reuse the painted snow')
     assert(expected > 0 && Math.abs(delayed[i] - second[i] - expected) < 1e-8)
   }
   renderer.dispose()
+})
+
+test('snow paints at display cadence up to 60 Hz and keeps the same trajectory at higher refresh rates', t => {
+  t.mock.method(Math, 'random', () => .5)
+  t.mock.method(performance, 'now', () => 0)
+  let nextFrame
+  globalThis.requestAnimationFrame = callback => { nextFrame = callback; return 1 }
+  globalThis.cancelAnimationFrame = () => { nextFrame = null }
+  t.after(() => { delete globalThis.requestAnimationFrame; delete globalThis.cancelAnimationFrame })
+  let reference
+  for (const hz of [30, 60, 120, 144]) {
+    const { canvas, flakes, renderer } = recordSnow()
+    renderer.resize({ width: 800, height: 600, ratio: 1 })
+    const paint = t.mock.method(canvas.getContext('2d'), 'clearRect')
+    renderer.setRunning(true)
+    for (let i = 1; i <= hz; i++) nextFrame(i * 1000 / hz + (i % 2) * .4)
+    assert.equal(paint.mock.callCount(), Math.min(hz, 60), `Unexpected paint count at ${hz} Hz`)
+    reference ??= flakes.slice()
+    assert.equal(flakes.length, reference.length)
+    flakes.forEach((flake, i) => flake.forEach((value, j) => assert(Math.abs(value - reference[i][j]) < 1e-7)))
+    renderer.dispose()
+    assert.equal(nextFrame, null)
+  }
 })
 
 test('resizing the viewport or backing resolution preserves the existing snow field', () => {
@@ -238,8 +261,10 @@ test('hidden snow surfaces skip painting and return to the same moving or frozen
   for (let ms = 600; ms <= 120_000; ms += 200) refresh(ms)
   actual.renderer.setRunning(false)
   reference.renderer.setRunning(false)
+  assert.deepEqual([actual.canvas.width, actual.canvas.height, actual.paneCanvas.width, actual.paneCanvas.height], [1, 1, 1, 1])
   refresh(300_000)
   actual.renderer.setVisibility({ outdoor: true, windowPane: true })
+  assert.deepEqual([actual.canvas.width, actual.canvas.height, actual.paneCanvas.width, actual.paneCanvas.height], [800, 400, 440, 250])
   assert.equal(frames.size, 0)
   match(actual.flakes, reference.flakes)
   match(actual.paneFlakes, reference.paneFlakes)
