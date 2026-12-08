@@ -6,7 +6,7 @@ import TaskActions from './TaskActions.jsx';
 import TaskOrnament from './TaskOrnament.jsx';
 import TreeCanopy, { TreeGifts } from './TreeCanopy.jsx';
 import BranchField from './BranchField.jsx';
-import { pixelsToPin, placePin } from './branchPlacement.js';
+import { pixelsToPin, placePin, projectVisiblePins } from './branchPlacement.js';
 import TreeEnvironment from './TreeEnvironment.jsx';
 import OutdoorSnow from './OutdoorSnow.jsx';
 import OutdoorSky from './OutdoorSky.jsx';
@@ -199,8 +199,9 @@ export default function TaskBoard({ tasks, visibleTasks = tasks, onNewTask, onEd
   function resolvePoint(status, clientX, clientY, task) {
     const field = fields.current[status];
     const rect = field?.node.getBoundingClientRect();
+    const displayPins = projectVisiblePins(field?.geometry, layout.regions[status], layout.byId);
     const others = layout.regions[status].filter(other => other.id !== task.id)
-      .map(other => placePin(field?.geometry, layout.byId.get(other.id)));
+      .map(other => displayPins.get(other.id));
     const preferred = rect && Number.isFinite(clientX) && Number.isFinite(clientY)
       ? pixelsToPin(field.geometry ?? rect, { x: clientX - rect.left, y: clientY - rect.top })
       : suggestPosition(status, others, task.id);

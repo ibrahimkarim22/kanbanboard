@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { TreeBoughs } from './TreeCanopy.jsx'
 import TaskOrnament from './TaskOrnament.jsx'
-import { measureBranches, pinToPixels, placePin } from './branchPlacement.js'
+import { measureBranches, pinToPixels, projectVisiblePins } from './branchPlacement.js'
 
 function RoomBulbReflections({ geometry, placed, dragged }) {
   return <svg className="tree-bulb-reflections" aria-hidden="true" focusable="false">
@@ -61,8 +61,9 @@ export default function BranchField({ status, title, registry, tasks, matches, p
     }
   }, [registry, status])
 
+  const displayPins = useMemo(() => projectVisiblePins(geometry, tasks, positions), [geometry, tasks, positions])
   const placed = tasks.filter(task => matches.has(task.id)).map(task => ({
-    task, pin: placePin(geometry, positions.get(task.id)),
+    task, pin: displayPins.get(task.id),
   }))
   return <div className="ornament-field" ref={field}>
     <TreeBoughs status={status} />
