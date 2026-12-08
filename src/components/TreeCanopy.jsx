@@ -18,6 +18,15 @@ const regions = {
   todo: { order: 2, above: 'progress', start: .372, end: .498, smallStart: .39, smallEnd: .51, label: 'To Do' },
 }
 
+// On phones paint beyond the viewport, including the first snowy tier.
+// Keep one increasing reach through the crown, city and room so the tree
+// remains continuous. The star, ornament field and glass sizes stay separate.
+const phoneRegions = {
+  done: { ...regions.done, smallStart: .55, smallEnd: .57 },
+  progress: { ...regions.progress, smallEnd: .59 },
+  todo: { ...regions.todo, smallEnd: .61 },
+}
+
 const burstColors = ['#ffd45d', '#ffa4bb', '#adadff', '#a8ecce']
 
 // A larger branch stands farther out from the tier below it. The same light
@@ -36,22 +45,39 @@ function BranchLight({ lamps, face }) {
 
 export const TreeBoughs = memo(function TreeBoughs({ status }) {
   const container = useRef(null)
-  const [size, setSize] = useState({ width: 960, height: 350, markerHeight: 0 })
+  const [size, setSize] = useState({ width: 960, height: 350, markerHeight: 0, artZoom: 1 })
   const [lit, setLit] = useState(false)
-  const { width, height, markerHeight } = size
-  const region = regions[status]
-  // Leave a slice of the world beside the mobile boughs. Hook and ornament
-  // sizes are independent of the foliage, including on a crowded tree.
+  const { width, height, markerHeight, artZoom } = size
+  const mobileCrop = artZoom > 1
+  const activeRegions = mobileCrop ? phoneRegions : regions
+  const region = activeRegions[status]
+  // On phones, widen only the painted foliage. Keep the SVG viewport and
+  // measured ornament field unchanged so drag coordinates remain local.
   const narrow = Math.min(1, Math.max(0, (760 - width) / 265))
-  const treeWidth = Math.min(1480, width)
-  const start = treeWidth * (region.start + (region.smallStart - region.start) * narrow)
+  const treeWidth = Math.min(1480, width * artZoom)
+  const above = mobileCrop && region.above ? activeRegions[region.above] : null
+  // The next section begins at the previous section's full branch reach.
+  const start = treeWidth * (above
+    ? above.end + (above.smallEnd - above.end) * narrow
+    : region.start + (region.smallStart - region.start) * narrow)
   const end = treeWidth * (region.end + (region.smallEnd - region.end) * narrow)
   const unit = Math.min(1.42, Math.max(.78, width / 890))
-  const layers = useMemo(() => boughLayers({ width, height, start, end, order: region.order, markerHeight }),
-    [width, height, start, end, region, markerHeight])
+  const layers = useMemo(() => boughLayers({ width, height, start, end, order: region.order, markerHeight, mobileCrop }),
+    [width, height, start, end, region, markerHeight, mobileCrop])
   const strands = useMemo(() => layers.map((layer, i) => dressBough(layer, i, region, unit)), [layers, region, unit])
   useSceneryVisibility(container, '[data-light-string]', strands.length)
-  const last = strands.at(-1)
+  let last = strands.at(-1)
+  // A cropped outer branch must not carry its interactive light off-screen.
+  if (artZoom > 1 && last.interactiveCenter &&
+      (last.interactiveCenter.x < 26 || last.interactiveCenter.x > width - 26)) {
+    const visible = last.lights.map((lamp, index) => {
+      const reach = (lamp.drop + 13) * last.bulbScale
+      const radians = lamp.angle * Math.PI / 180
+      return { index, center: { x: lamp.x - reach * Math.sin(radians), y: lamp.y + reach * Math.cos(radians) } }
+    }).filter(({ index, center }) => !last.lights[index].steady && center.x >= 26 && center.x <= width - 26)
+      .sort((a, b) => Math.abs(a.center.x - last.interactiveCenter.x) - Math.abs(b.center.x - last.interactiveCenter.x))[0]
+    if (visible) last = { ...last, interactive: visible.index, interactiveCenter: visible.center }
+  }
   const active = last.interactiveCenter
   const prefix = 'trimmings-' + status
   const bottomTier = layers.at(-1)
@@ -65,13 +91,18 @@ export const TreeBoughs = memo(function TreeBoughs({ status }) {
       const width = node.clientWidth
       const height = node.clientHeight
       const markerHeight = Math.max(0, -node.offsetTop)
-      if (width && height) setSize(old => old.width === width && old.height === height && old.markerHeight === markerHeight
-        ? old : { width, height, markerHeight })
+      const artZoom = Number.parseFloat(getComputedStyle(node).getPropertyValue('--tree-art-zoom')) || 1
+      if (width && height) setSize(old => old.width === width && old.height === height && old.markerHeight === markerHeight && old.artZoom === artZoom
+        ? old : { width, height, markerHeight, artZoom })
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(node)
-    return () => observer.disconnect()
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
   }, [])
 
   return <div className="tree-boughs" ref={container} data-lit={lit}>

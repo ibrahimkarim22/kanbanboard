@@ -64,6 +64,16 @@ export function measureBranches(field, crown) {
   const size = getComputedStyle(field, '::before')
   const card = parseFloat(size.width)
   const glass = parseFloat(size.height)
+  const mobileCrop = Number.parseFloat(getComputedStyle(field).getPropertyValue('--tree-art-zoom')) > 1
+  // The painted bough may extend beyond the screen. Clip the interactive
+  // pin area to the actual scrollport, including its scrollbar gutter.
+  const scene = mobileCrop ? field.closest('.scene-scroll') : null
+  const port = scene?.getBoundingClientRect()
+  const left = port ? Math.max(0, port.left + scene.clientLeft - frame.left) : 0
+  const right = port ? Math.min(frame.width, port.left + scene.clientLeft + scene.clientWidth - frame.left) : frame.width
+  const half = card / 2 + 2
+  const minPinX = left + half + glass * .056
+  const maxPinX = right - half + glass * .056
   const polygons = []
   const faces = [...field.querySelectorAll('.tree-branch-face'), ...(crown?.querySelectorAll('.tree-branch-face') ?? [])]
   for (const path of faces) {
@@ -75,15 +85,15 @@ export function measureBranches(field, crown) {
       const p = path.getPointAtLength(length * i / 180).matrixTransform(matrix)
       outline.push({ x: p.x - frame.left, y: p.y - frame.top })
     }
-    const half = card / 2 + 2
-    outline = clipEdge(outline, 'x', half + glass * .056, true)
-    outline = clipEdge(outline, 'x', frame.width - half + glass * .056, false)
+    outline = clipEdge(outline, 'x', minPinX, true)
+    outline = clipEdge(outline, 'x', maxPinX, false)
     outline = clipEdge(outline, 'y', 18 - above, true)
     outline = clipEdge(outline, 'y', frame.height - glass * 1.1 - 53, false)
     if (outline.length > 2) polygons.push(outline)
   }
   const usable = crown ? clearHeading(polygons, field, frame, glass, card) : polygons
-  return { width: frame.width, height: frame.height, above, glass, card, polygons: usable }
+  return { width: frame.width, height: frame.height, above, glass, card, polygons: usable,
+    mobileCrop, minPinX, maxPinX }
 }
 
 function closestFoliage({ polygons }, point) {
@@ -137,6 +147,16 @@ export function placePin(geometry, desired, neighbors = []) {
   if (!geometry) return desired
   const { card, glass } = geometry
   const pixel = point => pinToPixels(geometry, point)
+  if (geometry.mobileCrop && !geometry.polygons.length) {
+    // During a resize the measured foliage can briefly be empty. Never
+    // send a saved desktop pin outside the available mobile viewport.
+    const point = pixel(desired)
+    const { minPinX, maxPinX, width, height, above } = geometry
+    return pixelsToPin(geometry, {
+      x: minPinX <= maxPinX ? clamp(point.x, minPinX, maxPinX) : width / 2,
+      y: clamp(point.y, 18 - (above || 0), Math.max(18, height - glass * 1.1 - 53)),
+    })
+  }
   const origin = closestFoliage(geometry, pixel(desired))
   if (!neighbors.length) return seatPin(origin, geometry)
 
@@ -168,4 +188,33 @@ export function placePin(geometry, desired, neighbors = []) {
     }
   }
   return seatPin(best, geometry)
+}
+
+// Responsive display positions are derived from, never written into, the
+// saved pins. Reserve already-visible ornaments first. Only then find room
+// for ornaments displaced by the crop, so several desktop edge positions
+// do not all collapse onto the exact same point on a phone.
+export function projectVisiblePins(geometry, tasks, positions) {
+  const result = new Map()
+  const displaced = []
+  for (const task of tasks) {
+    const desired = positions.get(task.id)
+    const fitted = placePin(geometry, desired)
+    if (geometry?.mobileCrop) {
+      const a = pinToPixels(geometry, desired)
+      const b = pinToPixels(geometry, fitted)
+      if (Math.hypot(a.x - b.x, a.y - b.y) > 1) {
+        displaced.push({ id: task.id, desired })
+        continue
+      }
+    }
+    result.set(task.id, fitted)
+  }
+  const occupied = [...result.values()]
+  for (const { id, desired } of displaced) {
+    const fitted = placePin(geometry, desired, occupied)
+    result.set(id, fitted)
+    occupied.push(fitted)
+  }
+  return result
 }

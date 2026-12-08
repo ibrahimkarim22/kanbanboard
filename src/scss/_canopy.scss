@@ -308,6 +308,10 @@
   .gift-cluster[data-placement='right'] { width: 49%; translate: 0 3px; }
   .gift-cluster[data-placement='center'] { width: 63%; margin-inline-start: 19%; translate: 0 18px; }
 }
+@media (max-width: 760px) and (orientation: portrait), (max-width: 550px) {
+  // Keep the primary task-creation control readable in front of the near rail.
+  .tree-gift-add { z-index: 4; }
+}
 @media (max-width: 440px) {
   // Tuck the parcel beside the root on narrow floors.
   .tree-gift-add { bottom: calc(2px - var(--floor-apron)); }

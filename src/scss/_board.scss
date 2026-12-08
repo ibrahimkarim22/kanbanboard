@@ -181,7 +181,14 @@
   .task-actions-menu button { min-height: 44px; }
 }
 @media (max-width: 760px) and (orientation: portrait), (max-width: 550px) {
-  .tree-stage { --bough-width: 100%; }
+  .tree-stage {
+    // Crop the illustration, not the interactive ornament coordinate field.
+    --bough-width: 100%;
+    --tree-art-zoom: 1.22;
+    --branch-field-height: clamp(850px, 210vw, 1120px);
+    --crown-needles: clamp(340px, 98vw, 500px);
+    --zone-marker-height: 100px;
+  }
   .tree-zone[data-zone='done'] > .zone-label {
     top: auto; height: auto; padding-block: 3px;
   }

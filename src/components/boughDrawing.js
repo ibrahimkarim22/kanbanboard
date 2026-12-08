@@ -2,7 +2,7 @@ import { boughProfile, wrapCord } from './boughSurface.js'
 
 export const tones = ['red', 'blue', 'yellow']
 
-export function boughLayers({ width, height, start, end, order, markerHeight }) {
+export function boughLayers({ width, height, start, end, order, markerHeight, mobileCrop = false }) {
   const count = order === 0 ? Math.min(4, Math.max(1, Math.round(height / 175))) : Math.min(19, Math.max(2, Math.ceil(height / 260)))
   const row = height / count
   const overlap = Math.min(88, Math.max(44, row * .45))
@@ -10,17 +10,21 @@ export function boughLayers({ width, height, start, end, order, markerHeight }) 
     const first = index === 0 && order === 0
     const underCrown = order === 1 && index === 0
     const underMarker = markerHeight > 0 && index === 0
-    let top = first || underMarker ? 0 : row * index - overlap
+    let top = first ? 0 : underMarker ? -32 : row * index - overlap
     const bottom = row * (index + 1) + (order === 2 && index === count - 1 ? -1 : 15)
     const reach = start + (end - start) * (index + 1) / count
-    // Only the narrow center of the next branch reaches into the mobile
-    // label band. Its shoulders open below the skyline and the fireplace.
+    // Continue the previous branch into the heading band instead of
+    // pinching each mobile section into a separate treetop.
     const previousReach = start + (end - start) * index / count
-    let neck = first ? 0 : underMarker ? .13 : previousReach * (order === 0 ? .60 : .77) / reach
+    // Leave the actual apex pointed; broaden the following snowy necks so
+    // the phone sees foliage instead of repeated narrow silhouettes.
+    const neckFraction = order === 0 ? (mobileCrop ? .82 : .60) : .77
+    let neck = first ? 0 : previousReach * neckFraction / reach
     if (underCrown) {
       // Tuck the whole neck behind the crown, above the notches in its hem.
       top = underMarker ? -44 : -72
-      if (!underMarker) neck = start * .55 / reach
+      // Keep the snowy crown and city shoulders connected on phones.
+      neck = start * (underMarker ? .76 : .55) / reach
     }
     return { x: width / 2 - reach, y: top, width: reach * 2, height: bottom - top, neck,
       profile: boughProfile(order, index), flipped: index % 2 === 1 }
