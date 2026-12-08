@@ -2,27 +2,51 @@ import { starVertices } from './starLayout.js'
 import { boughContour } from './boughSurface.js'
 import BoughSnow from './BoughSnow.jsx'
 
-export function PaperBough({ sheet, faceId, clipId, overhang, shadow, snow, sideSnow, snowFloor }) {
+export function FirPaint({ id }) {
+  return <defs>
+    <linearGradient id={id + '-needles'} x1="0%" y1="64%" x2="100%" y2="36%">
+      <stop stopColor="#4a6f4c"/>
+      <stop offset=".57" stopColor="#5b8051"/>
+      <stop offset="1" stopColor="#758e66"/>
+    </linearGradient>
+    <linearGradient id={id + '-needles-reverse'} href={'#' + id + '-needles'} gradientTransform="translate(1 0) scale(-1 1)"/>
+    <linearGradient id={id + '-edge'} x2="0%" y2="100%">
+      <stop stopColor="#546e58"/>
+      <stop offset=".6" stopColor="#39513f"/>
+      <stop offset=".88" stopColor="#263c32"/>
+      <stop offset="1" stopColor="#203329"/>
+    </linearGradient>
+    <linearGradient id={id + '-crease'} x2="0%" y2="100%">
+      <stop stopColor="#344d3d" stopOpacity="0"/>
+      <stop offset=".65" stopColor="#344d3d" stopOpacity=".68"/>
+      <stop offset="1" stopColor="#253c30"/>
+    </linearGradient>
+  </defs>
+}
+
+export function PaperBough({ sheet, paintId, lightFromLeft, faceId, clipId, overhang, shadow, snow, sideSnow, snowFloor }) {
   const { x, y, width, height, neck, profile, flipped } = sheet
   const contour = boughContour(neck, profile)
   const mirror = flipped ? ' translate(1000 0) scale(-1 1)' : ''
   const frame = `translate(${x} ${y}) scale(${width / 1000} ${height / 306})`
   const transform = frame + mirror
-  return <g id={faceId + '-paint'} fill="#63983d">
+  // The branch profiles alternate, but the light stays on the same side of the tree.
+  const needles = flipped !== lightFromLeft ? '-needles-reverse' : '-needles'
+  return <g id={faceId + '-paint'} fill={`url(#${paintId}${needles})`}>
     <path id={faceId} className="tree-branch-face" transform={transform} d={contour + 'Z'}/>
     <defs><clipPath id={clipId}><use href={'#' + faceId}/></clipPath></defs>
     <g clipPath={`url(#${clipId})`} pointerEvents="none">
-      <path d={profile.underside} transform={transform} fill="#38692e"/>
-      {neck === 0 && <path transform={frame} fill="#8ab247"
+      <path d={profile.underside} transform={transform} fill="#365e45"/>
+      {neck === 0 && <path transform={frame} fill="#829b6a"
         d="M499 -5 Q493 56 422 112 Q434 87 437 73 Q399 108 349 126 Q447 65 499 -5Z"/>}
       {snow && <g transform={frame}>
         <BoughSnow sheet={sheet} painting={snow} side={sideSnow} floor={snowFloor} id={faceId}/>
       </g>}
-      {overhang && <use className="bough-shadow" href={'#' + overhang} x={shadow?.x} y={shadow?.y} fill="#214b2b"/>}
+      {overhang && <use className="bough-shadow" href={'#' + overhang} x={shadow?.x} y={shadow?.y} fill="#273f34"/>}
     </g>
     <g transform={transform}>
-      {profile.seam && <path className="fir-overlap" d={profile.seam}/>}
-      <path className="fir-outline" d={contour}/>
+      {profile.seam && <path className="fir-overlap" stroke={`url(#${paintId}-crease)`} d={profile.seam}/>}
+      <path className="fir-outline" stroke={`url(#${paintId}-edge)`} d={contour}/>
     </g>
   </g>
 }

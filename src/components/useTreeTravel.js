@@ -15,9 +15,6 @@ export default function useTreeTravel(scene, hasTree, ambient) {
   useLayoutEffect(() => {
     const viewport = scene.current
     if (!hasTree || !enabled) return
-    const cityBackdrop = viewport.querySelector('.city-framing')
-    const outdoorSnow = viewport.querySelector('.outdoor-snow')
-    const roomWindow = viewport.querySelector('.room-window')
     const zones = [...viewport.querySelectorAll('.tree-environment, .outdoor-sky')].map(node => ({
       node,
       layers: [...node.querySelectorAll('[data-parallax]')].map(layer => ({
@@ -35,10 +32,6 @@ export default function useTreeTravel(scene, hasTree, ambient) {
         for (const { layer, distance } of zone.layers) {
           const shift = (phase * distance * amount).toFixed(2) + 'px'
           layer.style.transform = 'translateY(' + shift + ')'
-          if (layer === cityBackdrop) {
-            roomWindow?.style.setProperty('--city-drift', shift)
-            if (outdoorSnow) outdoorSnow.style.transform = layer.style.transform
-          }
         }
       }
     }
@@ -58,8 +51,25 @@ export default function useTreeTravel(scene, hasTree, ambient) {
       }
       paint()
     }
-    // Some browsers continue a scripted smooth scroll through the next wheel
-    // or press. Cancel only a pending shortcut, before native input takes over.
+    viewport.addEventListener('scroll', paint, { passive: true })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(viewport)
+    zones.forEach(({ node }) => observer.observe(node))
+    return () => {
+      viewport.removeEventListener('scroll', paint)
+      observer.disconnect()
+      for (const { layers } of zones) {
+        for (const { layer } of layers) layer.style.removeProperty('transform')
+      }
+    }
+  }, [scene, hasTree, enabled])
+
+  // A shortcut is user-initiated travel, independent of ambient scenery.
+  // Let the next manual gesture interrupt the browser's smooth scroll.
+  useLayoutEffect(() => {
+    if (!hasTree || reduced !== false) return
+    const viewport = scene.current
     const events = new AbortController()
     const options = { passive: true, capture: true, signal: events.signal }
     function interrupt() {
@@ -70,29 +80,18 @@ export default function useTreeTravel(scene, hasTree, ambient) {
     function arrived() {
       if (destination.current !== null && Math.abs(viewport.scrollTop - destination.current) <= 1) destination.current = null
     }
-    viewport.addEventListener('scroll', paint, { passive: true, signal: events.signal })
     viewport.addEventListener('scrollend', arrived, options)
     for (const type of ['wheel', 'pointerdown', 'keydown']) window.addEventListener(type, interrupt, options)
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(viewport)
-    zones.forEach(({ node }) => observer.observe(node))
     return () => {
       events.abort()
       interrupt()
-      observer.disconnect()
-      roomWindow?.style.removeProperty('--city-drift')
-      outdoorSnow?.style.removeProperty('transform')
-      for (const { layers } of zones) {
-        for (const { layer } of layers) layer.style.removeProperty('transform')
-      }
     }
-  }, [scene, hasTree, enabled])
+  }, [scene, hasTree, reduced])
 
   return offset => {
     const viewport = scene.current
     const top = Math.min(Math.max(0, offset), viewport.scrollHeight - viewport.clientHeight)
-    destination.current = enabled && Math.abs(viewport.scrollTop - top) > 1 ? top : null
-    viewport.scrollTo({ top, behavior: enabled ? 'smooth' : 'instant' })
+    destination.current = reduced === false && Math.abs(viewport.scrollTop - top) > 1 ? top : null
+    viewport.scrollTo({ top, behavior: reduced === false ? 'smooth' : 'instant' })
   }
 }

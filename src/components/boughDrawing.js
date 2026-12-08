@@ -111,6 +111,12 @@ export function dressBough(sheet, index, region, unit) {
     const color = tones[(i + variation) % tones.length]
     return { ...point(t), t, color, angle, drop, steady }
   })
+  // In the room each halo is also painted into the reflected light on the
+  // branches. Keep a few moving accents per strand over the steady glow.
+  const accents = lights.filter((lamp, i) => !lamp.steady && (i + variation) % 3 !== 1)
+  accents.forEach((lamp, i) => {
+    lamp.twinkles = region.order !== 2 || accents.length === 1 || i % 5 === 1
+  })
   const gauge = .91 + .17 * Math.cos(variation * 2.1)
   const activeFraction = [.68, .18, .91][region.order]
   const active = lights.reduce((best, lamp) => !lamp.steady &&

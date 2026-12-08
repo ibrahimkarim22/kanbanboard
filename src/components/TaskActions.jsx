@@ -3,36 +3,84 @@ import { createPortal } from 'react-dom';
 import { treeRegions } from './boardView.js';
 import Icon from './Icon.jsx';
 
-export default function TaskActions({ anchor, task, onClose, onEdit, onMove, onReorder, onDelete, hasPrevious, hasNext }) {
+export default function TaskActions({ anchor, mode, task, onClose, onEdit, onMove, onReorder, onDelete, hasPrevious, hasNext }) {
   const menu = useRef(null);
-  const [position, setPosition] = useState({});
+  const [placement, setPlacement] = useState(null);
 
   useLayoutEffect(() => {
+    const panel = menu.current;
+    const ornament = anchor.closest('.task-ornament');
+    const surface = ornament || anchor;
+    const ball = anchor.querySelector('.ornament-ball');
+    const scene = anchor.closest('.scene-scroll');
+    let leaveTimer;
     const place = () => {
-      const rect = anchor.getBoundingClientRect();
-      const popup = menu.current.getBoundingClientRect();
-      const below = rect.bottom + 4;
-      const top = below + popup.height < window.innerHeight - 8 ? below : Math.max(8, rect.top - popup.height - 4);
-      setPosition({ top, left: Math.max(8, Math.min(window.innerWidth - popup.width - 8, rect.right - popup.width)) });
+      if (!anchor.isConnected) { onClose(false); return; }
+      const rect = (ball || anchor).getBoundingClientRect();
+      const { width, height } = panel.getBoundingClientRect();
+      const gutter = 6, margin = 8;
+      const maxX = document.documentElement.clientWidth - margin - width;
+      const maxY = window.innerHeight - margin - height;
+      let left, top, side;
+      if (ornament && (rect.right + gutter <= maxX || rect.left - gutter - width >= margin)) {
+        const right = rect.right + gutter <= maxX;
+        side = right ? 'right' : 'left';
+        left = right ? rect.right + gutter : rect.left - gutter - width;
+        top = rect.top + (rect.height - height) / 2;
+      } else {
+        const below = rect.bottom + gutter <= maxY || rect.top < window.innerHeight - rect.bottom;
+        side = below ? 'below' : 'above';
+        left = rect.left + (rect.width - width) / 2;
+        top = below ? rect.bottom + gutter : rect.top - gutter - height;
+      }
+      setPlacement({ side, style: {
+        left: Math.max(margin, Math.min(left, maxX)),
+        top: Math.max(margin, Math.min(top, maxY)),
+      } });
     };
     place();
-    menu.current.querySelector('button').focus({ preventScroll: true });
-    function dismiss(event) {
-      if (!menu.current?.contains(event.target) && !anchor.contains(event.target)) onClose(false);
+    if (mode === 'activate') panel.querySelector('button').focus({ preventScroll: true });
+    function dismissOutside(event) {
+      if (!panel.contains(event.target) && !surface.contains(event.target)) onClose(false);
     }
-    document.addEventListener('pointerdown', dismiss);
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
-    return () => {
-      document.removeEventListener('pointerdown', dismiss);
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
+    function escape(event) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      onClose(panel.contains(document.activeElement));
+    }
+    const stay = () => clearTimeout(leaveTimer);
+    const leave = () => {
+      stay();
+      leaveTimer = setTimeout(() => onClose(false), 280);
     };
-  }, [anchor, onClose]);
+    const dismissOnScroll = () => onClose(false);
+    if (mode === 'hover') {
+      for (const node of [surface, panel]) {
+        node.addEventListener('pointerenter', stay);
+        node.addEventListener('pointerleave', leave);
+      }
+    }
+    document.addEventListener('keydown', escape);
+    document.addEventListener('pointerdown', dismissOutside);
+    document.addEventListener('focusin', dismissOutside);
+    window.addEventListener('resize', place);
+    scene?.addEventListener('scroll', dismissOnScroll);
+    return () => {
+      stay();
+      for (const node of [surface, panel]) {
+        node.removeEventListener('pointerenter', stay);
+        node.removeEventListener('pointerleave', leave);
+      }
+      document.removeEventListener('keydown', escape);
+      document.removeEventListener('pointerdown', dismissOutside);
+      document.removeEventListener('focusin', dismissOutside);
+      window.removeEventListener('resize', place);
+      scene?.removeEventListener('scroll', dismissOnScroll);
+    };
+  }, [anchor, mode, onClose]);
 
   function navigate(event) {
-    if (event.key === 'Tab' || event.key === 'Escape') {
-      if (event.key === 'Escape') event.preventDefault();
+    if (event.key === 'Tab') {
       onClose(true);
       return;
     }
@@ -50,7 +98,8 @@ export default function TaskActions({ anchor, task, onClose, onEdit, onMove, onR
       <Icon name={icon} size={15} />{label}
     </button>;
 
-  return createPortal(<div ref={menu} id="task-actions" role="menu" aria-label={`Actions for ${task.title}`} className="task-actions-menu" style={position} onKeyDown={navigate}>
+  return createPortal(<div ref={menu} className="task-actions-flyout" data-side={placement?.side} style={placement?.style}>
+    <div id="task-actions" role="menu" aria-label={`Actions for ${task.title}`} className="task-actions-menu" onKeyDown={navigate}>
     {action('edit', 'Edit task', onEdit)}
     <div role="separator" />
     {treeRegions.filter(region => region.status !== task.status).map(region => action(region.icon, `Move to ${region.title}`, () => onMove(region.status)))}
@@ -58,5 +107,6 @@ export default function TaskActions({ anchor, task, onClose, onEdit, onMove, onR
     {action('arrow-down', 'Move later', () => onReorder(1), !hasNext)}
     <div role="separator" />
     {action('trash', 'Delete task', onDelete, false, true)}
+    </div>
   </div>, anchor.closest('.study') || document.body);
 }

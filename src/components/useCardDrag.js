@@ -219,7 +219,7 @@ export default function useCardDrag({ board, fields, tasks, locked, resolvePoint
   }
 
   function pointerDown(event, task) {
-    if (locked || active.current || event.button !== 0 || !event.isPrimary || event.target.closest('.task-options')) return;
+    if (locked || active.current || event.button !== 0 || !event.isPrimary) return;
     const gesture = begin(task, event.currentTarget, { pointerId: event.pointerId, x: event.clientX, y: event.clientY });
     const options = { capture: true, signal: gesture.listeners.signal };
     const startX = gesture.x, startY = gesture.y;

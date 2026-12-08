@@ -101,29 +101,46 @@ async function checkSnowAgainstCity(page) {
   const samples = await page.evaluate(async () => {
     const scene = document.querySelector('.scene-scroll')
     const city = document.querySelector('#region-progress')
+    const nearWindow = city.querySelector('.city-window-cat')
     const theatre = city.querySelector('.fox-sign-lights')
+    const tower = city.querySelector('.gm-roof-beacon')
+    const apartments = city.querySelector('.city-apartments')
     const snow = document.querySelector('.outdoor-snow canvas')
     const entry = scene.scrollTop + city.getBoundingClientRect().top - scene.getBoundingClientRect().top
-    const release = entry + city.offsetHeight - city.querySelector('.city-view').offsetHeight
+    const lowerCity = entry + city.offsetHeight - scene.clientHeight
     const step = scene.clientHeight / 4
     const positions = []
-    // Approach the buildings, travel through their sticky interval, pass
-    // them toward the house, then reverse through the same three positions.
-    for (const top of [entry - step, entry, release, release + step, release, entry, entry - step]) {
+    // Cross both boundaries in both directions, including the middle of the
+    // city where the old scenery used to stop following the scroll.
+    for (const top of [entry - step, entry, lowerCity, lowerCity + step, lowerCity, entry, entry - step]) {
       scene.scrollTo({ top, behavior: 'instant' })
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      positions.push({ snow: snow.getBoundingClientRect().top, theatre: theatre.getBoundingClientRect().top })
+      positions.push({
+        scroll: scene.scrollTop,
+        snow: snow.getBoundingClientRect().top,
+        near: nearWindow.getBoundingClientRect().top,
+        theatre: theatre.getBoundingClientRect().top,
+        tower: tower.getBoundingClientRect().top,
+        apartments: apartments.getBoundingClientRect().top,
+      })
     }
     return positions
   })
   const [approach, arrival, departure, exit] = samples
-  assert(approach.theatre - arrival.theatre > 20 && departure.theatre - exit.theatre > 20,
+  assert(approach.near - arrival.near > 20 && departure.near - exit.near > 20,
     'The check must include the building entering and leaving the viewport')
-  assert(Math.abs(arrival.theatre - departure.theatre) < 12, 'The building should hold through the middle of the city')
-  for (const { snow, theatre } of samples) {
-    assert(Math.abs((snow - theatre) - (approach.snow - approach.theatre)) < 1.5,
-      'Scrolling must preserve the snow surface position relative to the Fox Theatre')
+  for (const current of samples) {
+    const scrollDistance = current.scroll - approach.scroll
+    assert(Math.abs(current.near - approach.near + scrollDistance) < 1,
+      'The near facade must move continuously with the page in both directions')
+    for (const landmark of ['tower', 'theatre', 'apartments']) {
+      assert(Math.abs((current[landmark] - current.near) - (approach[landmark] - approach.near)) < 1,
+        'Scrolling must keep the ' + landmark + ' aligned with the near city facade')
+    }
+    assert(Math.abs((current.snow - current.near) - (approach.snow - approach.near)) < 1.5,
+      'Scrolling must preserve the snow surface position relative to the near facade')
   }
+  assert.equal(samples.at(-1).scroll, approach.scroll, 'Reversing the scroll should return to the same city view')
 }
 
 async function checkGeography(page, touch) {
@@ -250,9 +267,8 @@ async function checkTreeTravel(page, reduced) {
   const scene = page.locator('.scene-scroll')
   const moon = page.locator('.sky-moon')
   const drift = () => moon.evaluate(node => node.style.transform)
-  await scene.evaluate(node => { node.scrollTop = 0 })
-  const initial = await drift()
-  const travel = page.evaluate(async () => {
+  const ambient = page.getByRole('switch', { name: 'Ambient effects' })
+  const observeTravel = () => page.evaluate(async () => {
     const viewport = document.querySelector('.scene-scroll')
     const hearth = document.querySelector('#region-todo')
     const mast = document.querySelector('.masthead').getBoundingClientRect()
@@ -267,15 +283,39 @@ async function checkTreeTravel(page, reduced) {
     }
     return { count: samples.size, remaining: target - viewport.scrollTop }
   })
-  await page.locator('[data-tree-jump="todo"]').click()
-  const result = await travel
-  assert(Math.abs(result.remaining) < 4, 'Level navigation should reach the fireplace')
-  if (reduced) {
-    assert(result.count <= 2, 'Reduced motion should jump directly to the destination')
-    assert.equal(await drift(), '', 'Reduced motion keeps scenery stationary')
-  } else {
-    assert(result.count > 3, 'A trip down the tree should pass through intermediate positions')
-    assert.notEqual(await drift(), initial, 'The moon should drift relative to the tree')
+  for (const ambientOn of [true, false]) {
+    if (!ambientOn) await ambient.click()
+    await scene.evaluate(node => { node.scrollTop = 0 })
+    const clouds = await scene.evaluate(async viewport => {
+      const near = viewport.querySelector('.cloud-near img')
+      const far = viewport.querySelector('.cloud-distant img')
+      const step = Math.round(viewport.clientHeight / 3)
+      const samples = []
+      for (const top of [0, step, 0]) {
+        viewport.scrollTop = top
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        samples.push([near.getBoundingClientRect().top, far.getBoundingClientRect().top])
+      }
+      return { samples, step }
+    })
+    const [start, down, back] = clouds.samples
+    const nearTravel = start[0] - down[0], farTravel = start[1] - down[1]
+    assert(Math.abs(farTravel) < clouds.step / 4, 'The distant cloud bank must stay framed as the tree scrolls past')
+    assert(reduced || !ambientOn ? Math.abs(nearTravel - farTravel) < 1 : nearTravel - farTravel > 3,
+      'Near clouds should drift visibly past the distant bank only when parallax is enabled')
+    assert(back.every((y, i) => Math.abs(y - start[i]) < 1), 'Reversing the scroll must restore both cloud banks')
+    const initial = await drift()
+    const travel = observeTravel()
+    await page.locator('[data-tree-jump="todo"]').click()
+    const result = await travel
+    assert(Math.abs(result.remaining) < 4, 'Level navigation should reach the fireplace')
+    if (reduced || !ambientOn) assert.equal(await drift(), '', 'Disabled scenery motion keeps the moon still')
+    else assert.notEqual(await drift(), initial, 'The moon should drift relative to the tree')
+    if (reduced) {
+      assert(result.count <= 2, 'Reduced motion should jump directly to the destination')
+      continue
+    }
+    assert(result.count > 3, 'Shortcuts should scroll smoothly with either ambient setting')
     await page.locator('[data-tree-jump="done"]').click()
     await page.waitForFunction(() => document.querySelector('#region-todo').getBoundingClientRect().top > 160)
     await page.mouse.move(280, 340)
@@ -285,6 +325,7 @@ async function checkTreeTravel(page, reduced) {
     await page.waitForTimeout(160)
     assert.equal(await scene.evaluate(node => node.scrollTop), from, 'Wheel input should take over level navigation')
   }
+  await ambient.click()
   await scene.evaluate(node => { node.scrollTop = 0 })
 }
 
@@ -383,6 +424,12 @@ async function checkRoomFloor(page, input, touch) {
     assert(contact.onRug, 'The root center should land on the painted rug between its rear edge and fringe')
     assert(contact.clearOfParcel, 'The Add task gift should leave the root contact point visible')
     const gifts = page.getByRole('button', { name: 'Add task', exact: true })
+    const cat = await page.locator('.hearth-cat').boundingBox()
+    const gift = await gifts.boundingBox()
+    const gap = gift.x - (cat.x + cat.width)
+    assert(gap >= 0 && gap < 24 && gift.y < cat.y + cat.height && gift.y + gift.height > cat.y,
+      'The Add task present should sit alongside the cat with its cushion visible')
+    assert(gift.width > cat.width, 'The labeled present should stand out beside the cat')
     assert(await gifts.evaluate(button => {
       const parcels = button.closest('.tree-gifts').getBoundingClientRect()
       const floor = document.querySelector('.room-floor').getBoundingClientRect()
@@ -533,7 +580,44 @@ async function verifyPins(page) {
   }
 }
 
-async function checkActiveCounts(page, geometry, input) {
+async function checkHoveredActions(page) {
+  const first = page.locator('[data-card-id="active-1"] .ornament-rest-title')
+  const second = page.locator('[data-card-id="active-2"] .ornament-rest-title')
+  const firstMenu = page.getByRole('menu', { name: 'Actions for Task 1', exact: true })
+  const secondMenu = page.getByRole('menu', { name: 'Actions for Task 2', exact: true })
+  await center(first)
+  const board = page.locator('.task-board')
+  await board.focus()
+  await first.hover()
+  await firstMenu.waitFor()
+  assert(await board.evaluate(node => node === document.activeElement), 'Hovering must leave keyboard focus alone')
+  await page.keyboard.press('Escape')
+  await firstMenu.waitFor({ state: 'hidden' })
+
+  await page.mouse.move(3, 100)
+  await first.hover()
+  await firstMenu.waitFor()
+  await center(second)
+  await second.hover()
+  await secondMenu.waitFor()
+  assert.equal(await page.getByRole('menu').count(), 1, 'Only the current ornament should show actions')
+  const edit = await point(secondMenu.getByRole('menuitem', { name: 'Edit task' }))
+  await page.mouse.move(edit.x, edit.y, { steps: 12 })
+  assert(await secondMenu.evaluate(menu => menu.matches(':hover')), 'The pointer should reach the menu from the ball')
+  await page.mouse.move(3, 100)
+  await secondMenu.waitFor({ state: 'hidden' })
+
+  await second.hover()
+  await secondMenu.getByRole('menuitem', { name: 'Delete task' }).click()
+  const confirm = page.getByRole('dialog', { name: 'Delete task?' })
+  await confirm.getByRole('button', { name: 'Keep task' }).click()
+  await confirm.waitFor({ state: 'hidden' })
+  await second.hover()
+  await secondMenu.getByRole('menuitem', { name: 'Move to In Progress' }).click()
+  await page.locator('#region-progress [data-card-id="active-2"]').waitFor({ state: 'attached' })
+}
+
+async function checkActiveCounts(page, geometry, input, touch) {
   const active = board.tasks.find(t => t.status === 'todo')
   const longTitle = 'Choose the wrapping paper for the winter market and order ' + 'peppermint'.repeat(16)
   for (const [status, count] of [['todo', 0], ['todo', 1], ['todo', 12], ['progress', 50]]) {
@@ -553,8 +637,21 @@ async function checkActiveCounts(page, geometry, input) {
       const label = ornament.locator('.ornament-rest-title')
       await center(label)
       await checkInscription(ornament, longTitle)
-      assert.equal(await ornament.getByRole('button', { name: 'Edit ' + longTitle, exact: true }).count(), 1)
+      const trigger = ornament.getByRole('button', { name: 'Actions for ' + longTitle, exact: true })
+      const menu = page.getByRole('menu', { name: 'Actions for ' + longTitle, exact: true })
+      const edit = menu.getByRole('menuitem', { name: 'Edit task' })
+      await trigger.focus()
+      for (const key of ['ArrowDown', 'Enter']) {
+        await page.keyboard.press(key)
+        await edit.waitFor()
+        assert(await edit.evaluate(node => node === document.activeElement))
+        await page.keyboard.press('Escape')
+        await menu.waitFor({ state: 'hidden' })
+        assert(await trigger.evaluate(node => node === document.activeElement))
+      }
       await input.click(await point(label))
+      await edit.waitFor()
+      await input.click(await point(edit))
       const dialog = page.getByRole('dialog')
       await dialog.waitFor()
       assert.equal(await dialog.getByLabel('Task title').inputValue(), longTitle)
@@ -574,6 +671,7 @@ async function checkActiveCounts(page, geometry, input) {
       assert(channels.some(([r, g, b]) => r > g && r > b && r - g > 60), 'Missing red glass')
       assert(channels.some(([r, g, b]) => b > r && b > g && b - r > 60), 'Missing blue glass')
       assert(channels.some(rgb => Math.min(...rgb) > 220), 'Missing white glass')
+      if (!touch) await checkHoveredActions(page)
     }
     if (count === 50) {
       const covered = await page.locator('.tree-region [data-card-id]').evaluateAll(cards => cards.filter(card => {
@@ -829,6 +927,7 @@ async function check(browser, url, touch) {
       await input.move({ x: start.x + 18, y: start.y + 2 })
       await overlay.waitFor()
       assert.equal(await overlay.count(), 1)
+      assert.equal(await page.getByRole('menu').count(), 0, 'Dragging an ornament should dismiss its actions')
       assert.deepEqual(await paint(overlay.locator('.ornament-glass')), originalPaint)
       await checkInscription(overlay, task.title)
       assert.equal(await source.locator('.task-ornament').isVisible(), false)
@@ -848,6 +947,10 @@ async function check(browser, url, touch) {
     await checkInscription(source, task.title)
     await center(glass)
     await input.click(await point(glass, .62))
+    const editTask = page.getByRole('menu', { name: 'Actions for ' + task.title, exact: true })
+      .getByRole('menuitem', { name: 'Edit task' })
+    await editTask.waitFor()
+    await input.click(await point(editTask))
     const dialog = page.getByRole('dialog')
     await dialog.waitFor()
     assert.equal(await dialog.getByLabel('Task title').inputValue(), task.title)
@@ -1003,7 +1106,7 @@ async function check(browser, url, touch) {
     await checkUpperBranch(page, input, reopened)
     assert.equal(await collected.count(), 0)
     await checkCollectionSizes(page, geometry)
-    await checkActiveCounts(page, geometry, input)
+    await checkActiveCounts(page, geometry, input, touch)
     assert.deepEqual(errors, [])
     console.log('Passed ' + (touch ? 'touch / reduced motion' : 'mouse / normal motion') +
       ' fixed tree, continuous two-way edge scrolling, free drops, placed pins, cancellation, 1–50 full titles and persistence')

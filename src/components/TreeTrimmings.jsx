@@ -33,10 +33,7 @@ function BulbCord({ cord, prefix, index, unit, activeIndex, clip }) {
     <g id={`${prefix}-lamps-${index}`} data-light-string="">
       {cord.lights.map((lamp, i) => {
         const active = i === activeIndex
-        const { color, drop } = lamp
-        // Leave some bulbs steady. Start the others partway through their own
-        // cycle so the whole string never switches on together at page load.
-        const twinkles = !lamp.steady && (i + cord.variation) % 3 !== 1
+        const { color, drop, twinkles } = lamp
         const period = glowPeriods[(i + 2 * cord.variation) % glowPeriods.length]
         const delay = -((i * 4.1 + cord.variation * 2.3 + 3) % period)
         return <g key={lamp.t} data-string-bulb="" className={active ? 'tree-interactive-glass' : undefined}

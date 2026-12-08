@@ -154,14 +154,13 @@
 }
 .fir-outline, .fir-overlap {
   fill: none;
-  stroke: #101010;
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
 }
-.fir-outline { stroke-width: clamp(2.15px, .24vw, 3.1px); }
-.fir-overlap { stroke-width: clamp(1.65px, .18vw, 2.25px); }
+.fir-outline { stroke-width: clamp(1.5px, .17vw, 2.4px); }
+.fir-overlap { stroke-width: clamp(1px, .12vw, 1.6px); }
 .tree-bauble {
   position: absolute;
   z-index: 1;
@@ -220,6 +219,8 @@
   .tree-boughs:has(.tree-bauble:hover) .tree-interactive-glass .tree-light-halo { opacity: .85; animation: none; }
 }
 .tree-gifts {
+  --add-parcel-width: clamp(132px, 22vw, 236px);
+  --beside-cat: calc(50% - 50vw + var(--cat-left) + var(--cat-width) + 4px);
   position: relative;
   display: flex;
   justify-content: center;
@@ -238,22 +239,16 @@
   pointer-events: none;
 }
 .gift-pile {
-  // Place every parcel against the same rug baseline. The drawings share
-  // one grid cell so their painted edges can overlap as the pile scales.
+  // Keep the smaller packages together on the rug behind the hearth parcel.
+  --rug-inset: max(4%, calc((100% - 770px) / 2));
   position: absolute;
-  inset-inline: 0;
+  left: max(var(--rug-inset), calc(var(--beside-cat) + var(--add-parcel-width) * .82));
+  right: var(--rug-inset);
   bottom: calc(var(--floorboards-depth) - var(--floor-apron) - var(--rug-top) - var(--rug-depth) * .60);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: end;
-  width: min(92%, 770px);
-  margin-inline: auto;
   pointer-events: none;
-  @media (max-width: 460px) {
-    // Leave the cat its pocket of floor beside the station.
-    width: calc(100% - 74px);
-    margin-inline-end: 8px;
-  }
 }
 .gift-cluster {
   display: block;
@@ -263,7 +258,7 @@
     width: 30%;
     justify-self: start;
     translate: 0 9px;
-    z-index: 3;
+    z-index: 1;
   }
   &[data-placement='center'] {
     width: 45%;
@@ -286,23 +281,36 @@
   --ribbon-light: color-mix(in srgb, var(--ribbon) 50%, #fff4cd);
 }
 .tree-gift-add {
-  grid-area: 1 / 1;
-  justify-self: end;
-  width: clamp(96px, 23%, 176px);
-  margin-inline-end: 17%;
+  // The tree column is centered inside the full-width room. Use the cat's
+  // floor coordinates here so the two stay together as the hearth scales.
+  position: absolute;
+  left: var(--beside-cat);
+  bottom: calc(var(--cat-bottom) - var(--floor-apron) - 12px);
+  width: var(--add-parcel-width);
   min-height: 44px;
-  position: relative;
   z-index: 1;
-  translate: 0 29px;
   padding: 0;
   line-height: 1;
   border-radius: 12px;
   pointer-events: none;
-  @media (max-width: 390px) {
-    // Step forward just enough for the label to clear the diagonal rail.
-    translate: 0 clamp(29px, calc(138px - 28vw), 49px);
-  }
   &:disabled { opacity: .65; cursor: default; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .tree-gifts { --add-parcel-width: clamp(132px, 26vw, 198px); }
+}
+@media (max-width: 600px) {
+  .gift-pile {
+    left: calc(var(--beside-cat) + var(--add-parcel-width) * .56);
+    right: 2%;
+  }
+  // Stagger the three groups into two rows to keep the small boxes legible.
+  .gift-cluster[data-placement='left'] { width: 46%; translate: 0 -2px; }
+  .gift-cluster[data-placement='right'] { width: 49%; translate: 0 3px; }
+  .gift-cluster[data-placement='center'] { width: 63%; margin-inline-start: 19%; translate: 0 18px; }
+}
+@media (max-width: 440px) {
+  // Tuck the parcel beside the root on narrow floors.
+  .tree-gift-add { bottom: calc(2px - var(--floor-apron)); }
 }
 .task-board[data-lifting] .main-parcel * { pointer-events: none; }
 .main-parcel {
@@ -316,7 +324,7 @@
   .gift-label {
     pointer-events: auto;
     position: absolute;
-    inset: 52% 13% 9% 31%;
+    inset: 43.5% 13% 10.6% 31%;
     display: flex;
     align-items: center;
     justify-content: center;

@@ -19,7 +19,9 @@
   clip-path: inset(-100vh 0 0);
 }
 .city-view {
-  position: sticky; top: 0; display: block;
+  // Keep the painted facades at their original scale and join their lower
+  // floors to the room window. The entire view now travels with the page.
+  position: absolute; inset: auto 0 0;
   height: min(100%, 100svh);
 }
 .outdoor-zones { position: relative; }
@@ -28,22 +30,29 @@
   pointer-events: none; background-color: var(--outdoor-sky);
 }
 .cloud-camera {
+  // Only the distant sky uses a viewport-sized frame. The buildings and
+  // tree travel with the page while each cloud bank drifts inside this frame.
   position: sticky; top: 0; height: min(100%, 100lvh);
   overflow: clip; container-type: size;
   background:
-    radial-gradient(ellipse at var(--moon-x) 17%, #72778700 4%, #41475966 48%, #30364999 92%),
-    linear-gradient(161deg, #4a4e60, #626779 43%, #414557 88%);
+    radial-gradient(ellipse at var(--moon-x) 17%, #53607970, transparent 55%),
+    linear-gradient(161deg, #141b2b, #222c40 48%, var(--outdoor-sky) 92%);
 }
 .cloud-depth {
   position: absolute; inset: 0;
+  filter: brightness(.62);
   img {
     position: absolute; height: auto; max-width: none; translate: -50% -50%;
     width: calc(var(--bank-width) * max(1cqw, .9cqh));
   }
 }
-.cloud-distant { opacity: .44; }
+.cloud-distant {
+  opacity: .44;
+  filter: blur(clamp(2.5px, .32vw, 5.5px)) brightness(.62);
+}
 .cloud-moonlit {
   opacity: .58;
+  filter: brightness(.8);
   img { width: calc(var(--bank-width) * max(1cqw, .57cqh)); }
 }
 .cloud-middle { opacity: .78; }
@@ -51,14 +60,7 @@
 .outdoor-snow-aperture {
   position: absolute; inset: 0; z-index: 4; clip-path: inset(0); pointer-events: none;
 }
-.outdoor-snow-camera {
-  // The field starts at the crown. Its city portion sticks and releases
-  // at the same points as .city-view, all the way to the room ceiling.
-  position: sticky; top: calc(0px - var(--snow-sky-height, 0px));
-  height: min(100%, calc(var(--snow-sky-height, 0px) + 100svh));
-}
 .outdoor-snow {
-  // Match the city painting's overscan as the artwork drifts by up to 5px.
   position: absolute; inset: -6px 0;
   contain: strict; overflow: clip; pointer-events: none;
   // Display the bitmap at its pixel density while a viewport resize is pending.
@@ -72,14 +74,21 @@
   position: absolute; inset: -6px 0 auto;
   width: 100%; height: calc(100% + 12px); container-type: size;
 }
-.city-panorama {
+.city-plate {
   position: absolute; inset: 0; width: 100%; height: 100%; max-width: none;
-  object-fit: fill;
-  filter: saturate(.8);
-  clip-path: inset(0 0 calc(100% - var(--city-bottom-cut)));
-  mask: url('/art/city-skyline-wide.svg') center / 100% 100% no-repeat;
+  object-fit: fill; filter: saturate(.8);
 }
-// Share the picture's crop and parallax so details stay on their painted marks.
+.city-building-crop {
+  position: absolute; inset: 0;
+}
+.city-building-crop, .city-panorama {
+  clip-path: inset(0 0 calc(100% - var(--city-bottom-cut)));
+}
+// The matte follows both side facades and their snowy cornices.
+.city-panorama {
+  mask: url('/art/city-near-wide.svg') center / 100% 100% no-repeat;
+}
+// All the buildings and their lights share the same crop.
 .city-art-overlay {
   position: absolute; pointer-events: none; container-type: size;
   width: max(100cqw, calc(100cqh * var(--city-art-ratio))); aspect-ratio: var(--city-art-ratio);
@@ -139,21 +148,21 @@
   0%, 26%, 100% { opacity: .07; }
   8%, 13% { opacity: 1; }
 }
-.city-art-overlay > .fox-sign-lights {
+.city-building-crop > .fox-sign-lights {
   // The same facade is painted at different scales in the two city illustrations.
   left: calc(100% * 1241.83 / 1536); top: calc(100% * 538.82 / 1024);
   width: calc(100% * 58 * .8208 / 1536); height: calc(100% * 160 * .89423 / 1024);
 }
 @media (max-aspect-ratio: 1/1) {
   .city-framing { --city-art-ratio: calc(862 / 1824); --city-focus-x: 72%; --city-focus-y: .25; --city-bottom-cut: 82.5%; }
-  .city-panorama { mask-image: url('/art/city-skyline-portrait.svg'); }
+  .city-panorama { mask-image: url('/art/city-near-portrait.svg'); }
   .city-roofline { top: calc(-340 / 1824 * 100%); height: calc(440 / 1824 * 100%); }
   .city-rooftop-sleigh {
     left: calc(-142 / 862 * 100%); top: calc(478 / 1824 * 100%);
     width: calc(265 / 862 * 100%); rotate: 4deg;
   }
   .gm-roof-beacon { left: calc(100% * 750 / 862); top: calc(100% * 376 / 1824); }
-  .city-art-overlay > .fox-sign-lights {
+  .city-building-crop > .fox-sign-lights {
     left: calc(100% * 700 / 862); top: calc(100% * 690 / 1824);
     width: calc(100% * 58 / 862); height: calc(100% * 160 / 1824);
   }
@@ -176,6 +185,9 @@
   --hearth-width: clamp(340px, 39vw, 720px);
   --hearth-left: clamp(-54px, -3vw, 0px);
   --hearth-seat: clamp(10px, 1.6vw, 28px);
+  --cat-width: clamp(76px, 10.7vw, 178px);
+  --cat-left: max(5px, calc(var(--hearth-left) + var(--hearth-width) * .31 - var(--cat-width) * .5));
+  --cat-bottom: calc(min(18px, 2.3vw) + min(14px, 3.9vw) + clamp(6px, 1.2vw, 22px));
   // Centre the exposure on the burning logs in the 460 × 360 hearth drawing.
   --fire-x: calc(var(--hearth-left) + var(--hearth-width) * .49);
   --fire-y: calc(100% - var(--floor-foreground) - var(--floor-depth) + var(--hearth-seat) - var(--hearth-width) * .24);
@@ -268,8 +280,13 @@
   }
 }
 .room-hearth {
+  position: absolute; aspect-ratio: 460 / 360;
   width: var(--hearth-width); left: var(--hearth-left);
   bottom: calc(var(--floor-depth) - var(--hearth-seat));
+  > svg { inset: 0; width: 100%; }
+  // Keep the station's layout anchor and the shared firelight clock while
+  // skipping the firebox's animated SVG geometry outside the scrollport.
+  &[data-scenery-offscreen] { content-visibility: hidden; }
 }
 .window-seat {
   width: var(--seat-width);
@@ -278,10 +295,9 @@
   overflow: visible;
 }
 .hearth-cat {
-  --cat-width: clamp(76px, 10.7vw, 178px);
   width: var(--cat-width);
-  left: max(5px, calc(var(--hearth-left) + var(--hearth-width) * .31 - var(--cat-width) * .5));
-  bottom: calc(min(18px, 2.3vw) + min(14px, 3.9vw) + clamp(6px, 1.2vw, 22px));
+  left: var(--cat-left);
+  bottom: var(--cat-bottom);
 }
 .sleeping-cat-ribs {
   transform-box: fill-box;
@@ -330,9 +346,8 @@
   clip-path: inset(0); opacity: .7; pointer-events: none;
 }
 .room-snow {
-  // Overscan matches the city canvas while both follow the painted facades.
+  // Match the overscan of the outdoor snow canvas.
   position: absolute; inset: -6px 0;
-  transform: translateY(var(--city-drift, 0px));
   canvas { display: block; width: 100%; height: 100%; }
 }
 [data-zone='todo'] {

@@ -6,6 +6,7 @@ const depths = [
   { share: .11, size: [13, 25], speed: [103, 158], opacity: [.6, .94], width: .78, core: .31 },
 ]
 const between = ([low, high]) => low + Math.random() * (high - low)
+const paintInterval = 1000 / 60
 
 function snowBrush(canvas, { width, core }, angle) {
   const stamp = typeof OffscreenCanvas === 'function'
@@ -33,9 +34,10 @@ export function createSnowfallRenderer(canvas, paneCanvas) {
   const layers = depths.map(depth => ({
     ...depth, brushes: [.37, .55, .73].map(angle => snowBrush(canvas, depth, angle)), flakes: [], target: 0,
   }))
-  let viewWidth = 0, viewHeight = 0, fieldHeight = 0, screenHeight = 0
+  let viewWidth = 0, viewHeight = 0, fieldHeight = 0, screenHeight = 0, pixelRatio = 1
   let pane = null
-  let windTime = 0, previousFrame = 0, frame = null
+  let trimTimer
+  let windTime = 0, previousFrame = 0, nextPaintAt = 0, frame = null
   let running = false, outdoorVisible = true, paneVisible = true
 
   function startFall(flake, y) {
@@ -50,7 +52,7 @@ export function createSnowfallRenderer(canvas, paneCanvas) {
   }
 
   function populate(initial) {
-    const perScreen = Math.max(42, Math.min(350, Math.round(viewWidth * screenHeight / 4300)))
+    const perScreen = Math.max(25, Math.min(210, Math.round(viewWidth * screenHeight / 7200)))
     for (const layer of layers) {
       layer.target = Math.round(Math.round(layer.share * perScreen) * fieldHeight / screenHeight)
       while (layer.flakes.length < layer.target) {
@@ -132,6 +134,17 @@ export function createSnowfallRenderer(canvas, paneCanvas) {
     context.setTransform(w / width, 0, 0, h / height, 0, 0)
   }
 
+  function sizeVisibleSurfaces(trim = false) {
+    // The simulation lives in CSS pixels, independent of either bitmap.
+    // Release hidden graphics buffers; the next reveal paints the same flakes.
+    if (outdoorVisible && viewWidth) sizeSurface(canvas, ctx, viewWidth, viewHeight, pixelRatio)
+    else if (trim) sizeSurface(canvas, ctx, 1, 1, 1)
+    if (paneCanvas) {
+      if (paneVisible && pane) sizeSurface(paneCanvas, paneCtx, pane.width, pane.height, pixelRatio)
+      else if (trim) sizeSurface(paneCanvas, paneCtx, 1, 1, 1)
+    }
+  }
+
   function resize({ width, height, ratio, viewportHeight = height, pane: nextPane }) {
     if (!(width > 0 && height > 0 && ratio > 0 && viewportHeight > 0)) return
     if (running && frame === null) advance(performance.now())
@@ -139,10 +152,10 @@ export function createSnowfallRenderer(canvas, paneCanvas) {
     viewWidth = width
     viewHeight = height
     screenHeight = viewportHeight
+    pixelRatio = ratio
     pane = paneCtx && nextPane?.width > 0 && nextPane.height > 0 ? nextPane : null
     fieldHeight = pane ? Math.max(height, pane.y + pane.height) : height
-    sizeSurface(canvas, ctx, width, height, ratio)
-    if (pane) sizeSurface(paneCanvas, paneCtx, pane.width, pane.height, ratio)
+    sizeVisibleSurfaces(!running)
     populate(initial)
     paint()
     schedule()
@@ -159,7 +172,13 @@ export function createSnowfallRenderer(canvas, paneCanvas) {
     }
   }
   function tick(now) {
-    advance(now)
+    // Keep the 60 Hz deadlines aligned even on 144 Hz displays. A little
+    // timestamp jitter at ordinary refresh rates should never cost a paint.
+    const overdue = now + 1 - nextPaintAt
+    if (overdue >= 0) {
+      nextPaintAt += (1 + Math.floor(overdue / paintInterval)) * paintInterval
+      advance(now)
+    }
     frame = requestFrame(tick)
   }
   function schedule() {
@@ -174,9 +193,16 @@ export function createSnowfallRenderer(canvas, paneCanvas) {
   function setRunning(next) {
     if (running === next) return
     const now = performance.now()
-    if (next) previousFrame = now
+    if (next) {
+      previousFrame = now
+      nextPaintAt = now + paintInterval
+    }
     else if (frame === null) advance(now)
     running = next
+    if (!running) {
+      clearTimeout(trimTimer)
+      sizeVisibleSurfaces(true)
+    }
     schedule()
   }
   function setVisibility({ outdoor, windowPane }) {
@@ -184,6 +210,12 @@ export function createSnowfallRenderer(canvas, paneCanvas) {
     const revealing = (outdoor && !outdoorVisible) || (windowPane && !paneVisible)
     outdoorVisible = outdoor
     paneVisible = windowPane
+    clearTimeout(trimTimer)
+    sizeVisibleSurfaces(!running)
+    if (running && (!outdoorVisible || (pane && !paneVisible))) {
+      // A quick reversal at the edge can reuse its previous allocation.
+      trimTimer = setTimeout(() => sizeVisibleSurfaces(true), 800)
+    }
     if (revealing) {
       // Both surfaces can be hidden below the window. Resume the same
       // streams at the current time before the first visible paint.

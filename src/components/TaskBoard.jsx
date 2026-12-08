@@ -165,7 +165,7 @@ export default function TaskBoard({ tasks, visibleTasks = tasks, onNewTask, onEd
     }
     const next = focusAfterMove.current;
     if (!next || locked) return;
-    const trigger = (!next.keyboard && document.getElementById('task-options-' + next.id))
+    const trigger = (!next.keyboard && document.getElementById('task-menu-' + next.id))
       || document.getElementById('task-handle-' + next.id);
     focusAfterMove.current = null;
     const rect = trigger?.getBoundingClientRect();
@@ -190,8 +190,10 @@ export default function TaskBoard({ tasks, visibleTasks = tasks, onNewTask, onEd
     setMenu(null);
   }, [menu]);
 
-  function openActions(id, anchor) {
-    setMenu(current => current?.id === id ? null : { id, anchor });
+  function openActions(id, anchor, mode = 'activate') {
+    if (locked || remove || board.current?.hasAttribute('data-lifting')) return;
+    setMenu(current => current?.anchor === anchor && (current.mode === mode || mode === 'hover')
+      ? current : { id, anchor, mode });
   }
 
   function resolvePoint(status, clientX, clientY, task) {
@@ -289,7 +291,7 @@ export default function TaskBoard({ tasks, visibleTasks = tasks, onNewTask, onEd
     const visible = occupants.filter(task => matches.has(task.id)).length;
     return <TreeZone status={status} visible={visible} total={occupants.length} highlighted={target?.status === status} ambient={ambient}>
       <BranchField registry={fields} tasks={occupants} positions={layout.byId} savingPin={preview ? inFlight.id : null}
-        {...{ status, title, matches, dragged, deleting, locked, menu, onEditTask, openActions, drag }} />
+        {...{ status, title, matches, dragged, deleting, locked, menu, openActions, drag }} />
       {!visible && <p className="region-empty">{occupants.length ? 'No matching tasks.' : empty}</p>}
       {status === 'todo' && <TreeGifts onNewTask={() => onNewTask('todo')} disabled={locked} />}
     </TreeZone>;
@@ -320,7 +322,7 @@ export default function TaskBoard({ tasks, visibleTasks = tasks, onNewTask, onEd
     </div>, board.current.closest('.study'))}
     <span className="board-live" role="status">{message}</span>
     {error && !remove && !recovery.error && <p className="task-form-error" role="alert">{error}</p>}
-    {menuTask && <TaskActions anchor={menu.anchor} task={menuTask} onClose={closeMenu} onEdit={() => { closeMenu(); onEditTask(menuTask); }} onMove={status => move(menuTask, status, null, true)} onReorder={reorder} hasPrevious={menuIndex > 0} hasNext={menuIndex < neighbors.length - 1} onDelete={() => { closeMenu(); setError(''); setRemove(menuTask); }} />}
+    {menuTask && <TaskActions key={menu.id} anchor={menu.anchor} mode={menu.mode} task={menuTask} onClose={closeMenu} onEdit={() => { closeMenu(); onEditTask(menuTask); }} onMove={status => move(menuTask, status, null, true)} onReorder={reorder} hasPrevious={menuIndex > 0} hasNext={menuIndex < neighbors.length - 1} onDelete={() => { closeMenu(); setError(''); setRemove(menuTask); }} />}
     {remove && <Dialog title="Delete task?" onClose={() => { if (!deleting) { setRemove(null); setError(''); } }}>
       <p className="delete-description">Remove <strong>“{remove.title}”</strong> from your tree? This action is permanent.</p>
       {deleteError && <p className="task-form-error" role="alert">{deleteError}</p>}

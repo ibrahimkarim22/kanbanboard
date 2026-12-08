@@ -94,3 +94,16 @@ test('every tier shares one bulb scale and centers its switch on the hanging gla
     assert.equal(scales.size, 1)
   }
 })
+
+test('room strands keep lit bulbs between their animated accents', () => {
+  for (const width of [390, 1280, 1480]) {
+    const unit = Math.min(1.42, Math.max(.78, width / 890))
+    const layers = boughLayers({ width, height: 1120, start: width * .38, end: width * .5, order: 2, markerHeight: 0 })
+    for (const [i, layer] of layers.entries()) {
+      const { lights } = dressBough(layer, i, { order: 2 }, unit)
+      const moving = lights.filter(lamp => lamp.twinkles).length
+      assert.ok(moving >= 1 && moving <= 2, `${width}px room tier ${i} has ${moving} pulsing bulbs`)
+      assert.ok(lights.length > moving * 2)
+    }
+  }
+})

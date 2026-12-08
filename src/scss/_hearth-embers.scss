@@ -1,0 +1,34 @@
+.hearth-ember {
+  opacity: 0;
+}
+
+@media (max-width: 760px) {
+  // Keep the glowing core readable when the whole hearth scales down.
+  .hearth-ember path { transform: scale(1.35); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-ambient='on'] .hearth-ember {
+    animation: ember-updraft var(--period) var(--phase) linear infinite;
+    animation-play-state: var(--scenery-play-state, running);
+  }
+}
+
+// A fleck lifts quickly from the flame, catches a small sideways current,
+// and cools. The quiet end of each cycle leaves time between sparks.
+@keyframes ember-updraft {
+  0% { transform: translate(0, 0) rotate(15deg) scale(.5); opacity: 0; }
+  9% {
+    transform: translate(calc(var(--curl) * .45), calc(var(--lift) * .25)) rotate(-16deg) scale(1.05);
+    opacity: .96;
+  }
+  26% {
+    transform: translate(var(--curl), calc(var(--lift) * .62)) rotate(20deg) scale(.92);
+    opacity: .87;
+  }
+  45% {
+    transform: translate(calc((var(--curl) + var(--drift)) * .5), calc(var(--lift) * .87)) rotate(46deg) scale(.67);
+    opacity: .62;
+  }
+  63%, 100% { transform: translate(var(--drift), var(--lift)) rotate(72deg) scale(.32); opacity: 0; }
+}

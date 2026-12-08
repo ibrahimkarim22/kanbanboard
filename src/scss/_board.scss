@@ -1,5 +1,5 @@
 .study {
-  --outdoor-sky: #333949;
+  --outdoor-sky: #111827;
   --glass-size: clamp(120px, 11.5vw, 166px);
   --ornament-width: clamp(149px, 15.6vw, 226px);
 }
@@ -59,7 +59,7 @@
   // Transparent corners of one ornament must not intercept the glass or
   // caption of its neighbor on a crowded branch.
   .ornament-glass > path, .ornament-glass > g { pointer-events: visiblePainted; }
-  .ornament-rest-title, .task-drag-handle, .task-options { pointer-events: auto; }
+  .ornament-rest-title, .task-drag-handle { pointer-events: auto; }
   &[data-lifted] .hook-marker { visibility: hidden; }
   &:hover, &:focus-within { z-index: 2; }
 }
@@ -98,7 +98,7 @@
 }
 .ornament-glass {
   display: block; width: 100%; height: auto; overflow: visible;
-  filter: drop-shadow(2px 6px 3px #132a3259);
+  filter: drop-shadow(1px 3px 1.5px #16251f55);
 }
 // The painted ball is centered at (80, 107) in the 160 × 176 drawing.
 // This inset keeps three lines clear of the curved edge, including on phones.
@@ -110,32 +110,16 @@
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
   overflow-wrap: anywhere; text-wrap: balance;
 }
-.task-drag-handle, .task-options {
+.task-drag-handle {
   position: absolute; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
   border: 0; border-radius: 50%; background: transparent;
-}
-.task-drag-handle {
   top: calc(var(--glass-size) * .26 - 22px); left: calc(50% - 22px);
-  color: #613c16; cursor: grab; touch-action: none;
-  svg { width: 11px; height: 11px; background: #ffe096; border-radius: 2px; }
-  &:hover svg, &:focus-visible svg { outline: 3px solid #ffe096; }
-}
-.task-options {
-  top: calc(var(--glass-size) * .82 - 20px); left: calc(50% + var(--glass-size) * .34 - 6px);
-  color: #fff4cf;
-  &::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: #215748; }
-  svg { position: relative; transform: rotate(90deg); }
-  &:hover::before, &:focus-visible::before, &[aria-expanded='true']::before { background: #173b37; }
+  cursor: grab; touch-action: none;
 }
 .task-drag-overlay {
   width: var(--ornament-width);
   position: fixed; z-index: 55; margin: 0; pointer-events: none; user-select: none;
   .ornament-glass { filter: drop-shadow(3px 13px 6px #10202b80); }
-  .task-options { visibility: hidden; }
-}
-@media (hover: hover) and (pointer: fine) {
-  .task-options { opacity: .42; }
-  .task-ornament:is(:hover, :focus-within) .task-options, .task-options[aria-expanded='true'] { opacity: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .study[data-ambient='on'] .task-ornament[data-celebrating] .ornament-open { animation: glass-chime .62s ease-out; transform-origin: 50% 3%; }
@@ -148,48 +132,53 @@
 
 .board-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.task-actions-menu {
+.task-actions-flyout {
   position: fixed;
   z-index: 50;
-  width: min(204px, calc(100vw - 16px));
+  width: min(192px, calc(100vw - 16px));
+  // Extend the hover target across the gap between the bauble and the paper.
+  &::before { content: ''; position: absolute; }
+  &[data-side='right']::before { inset: 0 100% 0 -9px; }
+  &[data-side='left']::before { inset: 0 -9px 0 100%; }
+  &[data-side='below']::before { inset: -9px 0 100%; }
+  &[data-side='above']::before { inset: 100% 0 -9px; }
+}
+.task-actions-menu {
   max-height: calc(100dvh - 16px);
   overflow-y: auto;
-  padding: 6px;
-  background: var(--surface, #254542);
-  color: var(--ink, #fff8e4);
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  box-shadow: 0 8px 22px #122b3b40;
-  [role='separator'] { height: 1px; margin: 3px 7px; background: var(--line); }
+  padding: 5px;
+  background: #f6e8cc;
+  color: #443328;
+  border: 1px solid #916e51;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 2px #fff3de, 1px 2px 0 #83674f, 1px 5px 12px #18121d50;
+  [role='separator'] { height: 1px; margin: 3px 8px; background: #c9b799; }
   button {
     width: 100%;
-    min-height: 35px;
+    min-height: 32px;
     display: flex;
     align-items: center;
     gap: 9px;
     border: 0;
-    border-radius: 9px;
+    border-radius: 4px;
     padding: 5px 9px;
     color: inherit;
     background: transparent;
     font: 500 .87rem/1.3 var(--body-font, sans-serif);
     text-align: left;
     cursor: pointer;
-    &:hover, &:focus-visible { background: color-mix(in srgb, var(--ink) 10%, var(--surface)); outline: 1px solid var(--focus); outline-offset: -1px; }
-    &:disabled { opacity: .43; cursor: default; }
-    &.destructive { color: #ff9d9e; }
+    &:enabled:hover, &:focus-visible { background: #e4d0aa; }
+    &:focus-visible { outline: 2px solid #826444; outline-offset: -2px; }
+    &:disabled { color: #7e715e; cursor: default; }
+    &.destructive { color: #923b39; }
   }
 }
-[data-theme='day'] .task-actions-menu .destructive { color: #a52c47; }
 @media (max-width: 935px) {
   .study { --glass-size: clamp(120px, 20vw, 140px); --ornament-width: clamp(115px, 40vw, 204px); }
   .tree-stage { --branch-field-height: 1280px; }
 }
 @media (pointer: coarse) {
   .task-actions-menu button { min-height: 44px; }
-}
-@media (max-width: 420px) {
-  .task-options { left: min(calc(50% + var(--glass-size) * .34 - 6px), calc(100% - 36px)); }
 }
 @media (max-width: 760px) and (orientation: portrait), (max-width: 550px) {
   .tree-stage { --bough-width: 100%; }

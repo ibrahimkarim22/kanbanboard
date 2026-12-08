@@ -137,3 +137,8 @@ button svg { flex: none; }
   *, *::after, *::before { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
 }
 .study[data-ambient='off'] *, .study[data-ambient='off'] *::before, .study[data-ambient='off'] *::after { animation: none !important; transition-duration: 0s !important; }
+
+// Keep each effect's place in its cycle when the tab is in the background.
+.study[data-page-hidden] .tree-stage {
+  &, *, *::before, *::after { animation-play-state: paused !important; }
+}

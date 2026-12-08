@@ -7,22 +7,30 @@ import SleepingCat, { WindowSeat } from './SleepingCat.jsx'
 import useSceneryVisibility from './useSceneryVisibility.js'
 import '../scss/_environments.scss'
 
+function CityPlate({ art, className }) {
+  return <picture>
+    <source media="(max-aspect-ratio: 1/1)" srcSet={'/art/city-' + art + '-portrait.webp'} />
+    <img className={'city-plate ' + className} src={'/art/city-' + art + '.webp'} alt=""
+      draggable="false" decoding="async" width="1536" height="1024" />
+  </picture>
+}
+
 function City() {
   const city = useRef(null)
   useSceneryVisibility(city, '.city-framing')
   return <div className="city-view" ref={city}>
-    <div className="city-framing" data-parallax="-5">
+    <div className="city-framing">
       <div className="city-art-overlay" aria-hidden="true">
+        <div className="city-building-crop">
+          <CityPlate art="distance" className="city-skyline"/>
+          <span className="gm-roof-beacon"/>
+          <FoxTheatreLights/>
+          <CityPlate art="courtyard" className="city-apartments"/>
+        </div>
         <img className="city-rooftop-sleigh" src="/art/rooftop-sleigh.webp" width="768" height="320"
           alt="" draggable="false" decoding="async"/>
-        <picture>
-          <source media="(max-aspect-ratio: 1/1)" srcSet="/art/city-rooftop-portrait.webp" />
-          <img className="city-panorama" src="/art/city-rooftop.webp" alt="" draggable="false" decoding="async"
-            width="1536" height="1024" />
-        </picture>
+        <CityPlate art="rooftop" className="city-panorama"/>
         <CityRoofline/>
-        <span className="gm-roof-beacon"/>
-        <FoxTheatreLights/>
         <CityWindow/>
       </div>
     </div>

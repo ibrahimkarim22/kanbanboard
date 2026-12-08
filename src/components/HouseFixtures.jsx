@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import WindowCityscape from './WindowCityscape.jsx'
+import '../scss/_hearth-embers.scss'
 
 // Inner lip of the brick arch in the 460 × 360 hearth drawing.
 const firebox = 'M109 299v-68c0-45 51-75 120-75s115 30 115 75v68Z'
@@ -67,10 +69,42 @@ function FlameTongue({ transform, period, phase, tipOnly = false }) {
   </g>
 }
 
+// In hearth coordinates, start some sparks at the split logs and others on
+// the higher tongues where a fleck first comes into view against the bricks.
+const flyingEmbers = [
+  { x: 157, y: 281, lift: 86, curl: -12, drift: 5, size: 1.04, period: 4.6, phase: -2.3 },
+  { x: 181, y: 249, lift: 78, curl: 11, drift: -7, size: .74, period: 3.7, phase: -.5 },
+  { x: 190, y: 214, lift: 48, curl: -7, drift: 12, size: 1.09, period: 5.3, phase: -3.9 },
+  { x: 210, y: 277, lift: 101, curl: 15, drift: 4, size: .88, period: 6.1, phase: -1.7 },
+  { x: 237, y: 271, lift: 85, curl: -5, drift: -17, size: 1.16, period: 4.9, phase: -3.3 },
+  { x: 259, y: 244, lift: 63, curl: -13, drift: 7, size: .82, period: 3.4, phase: -1.2 },
+  { x: 277, y: 277, lift: 84, curl: 7, drift: -10, size: .98, period: 5.8, phase: -4.1 },
+]
+
+function FlyingEmbers() {
+  return <g aria-hidden="true" pointerEvents="none">
+    {flyingEmbers.map(({ x, y, lift, curl, drift, size, period, phase }) =>
+      <g key={x} transform={`translate(${x} ${y}) scale(${size})`}>
+        <g className="hearth-ember" style={{
+          '--lift': -lift + 'px', '--curl': curl + 'px', '--drift': drift + 'px',
+          '--period': period + 's', '--phase': phase + 's',
+        }}>
+          <circle r="4.2" fill="url(#hearth-ember-glow)"/>
+          <path d="M-.9 1.6Q-1.8-.1.5-2.6 2.1-.5.5 1.7L0 2.2Z" fill="#ffda8b"/>
+        </g>
+      </g>
+    )}
+  </g>
+}
+
 function Fire() {
   return <g>
     <defs>
       <clipPath id="common-room-firebox"><path d={firebox}/></clipPath>
+      <radialGradient id="hearth-ember-glow">
+        <stop stopColor="#ff9c43" stopOpacity=".8"/>
+        <stop offset="1" stopColor="#ff782f" stopOpacity="0"/>
+      </radialGradient>
       <radialGradient id="common-room-firelight" cx=".48" cy=".92" r=".72">
         <stop stopColor="#ff9c35" stopOpacity=".8"/>
         <stop offset=".42" stopColor="#ed662a" stopOpacity=".54"/>
@@ -91,6 +125,7 @@ function Fire() {
           <FlameLayer layer={flameLayers.core}/>
         </g>
       </g>
+      <FlyingEmbers/>
       {/* Two split logs cross over the coals. The cut face catches the firelight. */}
       <g strokeLinejoin="round" strokeLinecap="round">
         <path d="M182 286q1-5 8-7l78-14q9-2 13 3l1 7q-1 3-7 5l-80 15-12-3Z"
@@ -127,8 +162,8 @@ function MantelStocking({ transform, felt, shadow, trim, children }) {
   </g>
 }
 
-export function Fireplace() {
-  return <svg className="room-hearth" viewBox="0 0 460 360" focusable="false">
+function FireplaceArt() {
+  return <svg viewBox="0 0 460 360" focusable="false">
     <defs>
       <radialGradient id="common-room-hearthstone">
         <stop stopColor="#ffc16b" stopOpacity=".46"/>
@@ -165,6 +200,51 @@ export function Fireplace() {
     <Fire/>
     <ellipse className="room-firelight-pulse hearth-reflection" cx="227" cy="311" rx="125" ry="10" fill="url(#common-room-hearthstone)"/>
   </svg>
+}
+
+export function Fireplace() {
+  const hearth = useRef(null)
+  useEffect(() => {
+    const node = hearth.current
+    const room = node.closest('.tree-zone')
+    const cast = room.querySelector('.room-firelight-cast')
+    if (!cast?.getAnimations) return
+    const local = [...node.querySelectorAll('.room-firelight-pulse')]
+    const pulse = element => element.getAnimations().find(a => a.animationName === 'hearth-draft')
+    const visible = () => !document.hidden && !node.hasAttribute('data-scenery-offscreen')
+    let frame, revision = 0
+    // The browser can defer the SVG's animation start while skipping its
+    // contents. Rejoin the visible room light once, then let CSS run it.
+    function align() {
+      const version = ++revision
+      cancelAnimationFrame(frame)
+      if (!visible()) return
+      frame = requestAnimationFrame(() => {
+        const master = pulse(cast), flames = local.map(pulse).filter(Boolean)
+        if (!master || !flames.length) return
+        Promise.allSettled([master, ...flames].map(a => a.ready)).then(() => {
+          if (version !== revision || !visible() || master.playState !== 'running' || master.startTime == null) return
+          for (const a of flames) {
+            if (a.playState === 'running' && a.startTime !== master.startTime) a.startTime = master.startTime
+          }
+        })
+      })
+    }
+    function started(event) { if (event.animationName === 'hearth-draft') align() }
+    const observer = new MutationObserver(align)
+    observer.observe(node, { attributes: true, attributeFilter: ['data-scenery-offscreen'] })
+    room.addEventListener('animationstart', started)
+    document.addEventListener('visibilitychange', align)
+    align()
+    return () => {
+      ++revision
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      room.removeEventListener('animationstart', started)
+      document.removeEventListener('visibilitychange', align)
+    }
+  }, [])
+  return <div ref={hearth} className="room-hearth"><FireplaceArt/></div>
 }
 
 function CurtainPanel() {

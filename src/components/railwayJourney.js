@@ -61,18 +61,7 @@ function drawTrack(samples, start, scale, floating) {
     const point = atDistance(samples, s)
     sleepers += 'M' + offsetPoint(point, gauge * 1.65) + 'L' + offsetPoint(point, -gauge * 1.65)
   }
-  // A few glints hang from the levitating track. Space them along its actual
-  // length so the illuminated brass follows the same grade as the wheels.
-  const glints = []
-  if (floating) {
-    const length = samples.at(-1).length
-    const clusters = Math.max(2, Math.min(6, Math.floor(length / (220 * scale))))
-    for (let i = 0; i < clusters; i++) {
-      const p = atDistance(samples, length * ((i + .52) / clusters))
-      glints.push({ x: p.x, y: p.y + (i % 2 ? 12 : 16) * scale, size: (i % 2 ? .7 : 1) * scale })
-    }
-  }
-  return { rails, sleepers, glints }
+  return { rails, sleepers, floating }
 }
 
 export function trainScale(width) {
